@@ -76,7 +76,19 @@ public final class LegacyMetrics {
         shared("power", n -> n.getEnergyStorage().getEnergyStored());
         shared("power_capacity", n -> n.getEnergyStorage().getMaxEnergyStored());
         shared("demand", INetwork::getEnergyUsage);
-        shared("jobs", n -> n.getCraftingManager().getTasks().size());
+        Metrics.register(ID + ":jobs", "minecraft:item/redstone", (tile, filter) -> {
+            INetwork net = network(tile);
+            if (net == null) return -1;
+            if (!filter.isEmpty() && (!StockFilter.item(filter)
+                    || !ForgeRegistries.ITEMS.containsKey(new ResourceLocation(filter)))) return -1;
+            Item item = filter.isEmpty() ? null : ForgeRegistries.ITEMS.getValue(new ResourceLocation(filter));
+            if (!filter.isEmpty() && item == null) return -1;
+            return SAMPLES.get(net, tile.getLevel().getGameTime(), "jobs/" + filter,
+                    () -> JobRequests.count(net.getCraftingManager().getTasks(), item, task -> {
+                        ItemStack stack = task.getRequested().getItem();
+                        return stack == null ? null : stack.getItem();
+                    }));
+        }, LegacyMetrics::network);
     }
 
     private static long count(INetwork net, String path) {

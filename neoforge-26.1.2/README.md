@@ -1,5 +1,7 @@
 # Questweft Refined Storage for NeoForge 26.1.2
 
+[Task matrix and play guide](../docs/tasks.md)
+
 Install this mod, Questweft core 0.0.1, Refined Storage 3.5.0, FTB Quests 26.1.2.10, FTB Library 26.1.2.13 and FTB Teams 26.1.2.5 on clients and the server. This build targets NeoForge 26.1.2.76 and Java 25.
 
 ## Building
@@ -25,4 +27,4 @@ The dependency is [Refined Storage 3.5.0](https://modrinth.com/mod/refined-stora
 
 ## Verification
 
-Seven unit and bytecode tests passed on Java 25. The NeoForge GameTest server passed the controller test with the locally published core binary. This verifies registration, network formation and invalidation on removal. The crafting tests exercise the upstream task engine in isolation. An in-world crafting job, client editor and multiplayer synchronization still require acceptance testing.
+Twelve JVM tests passed on Java 25. The NeoForge GameTest server passed the controller test with the locally published core binary. This verifies registration, network formation and invalidation on removal. The crafting tests exercise the upstream task engine in isolation. An in-world crafting job, client editor and multiplayer synchronization still require acceptance testing.

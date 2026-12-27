@@ -61,6 +61,10 @@ class CraftingLifecycleTest {
         storage.insert(Material.PLATE, 100, Action.EXECUTE, Actor.EMPTY);
         step(task);
         assertEquals(TaskState.EXTRACTING_INITIAL_RESOURCES, task.getState());
+        var listed = List.of(task.getStatus());
+        assertEquals(2, listed.get(0).info().amount());
+        assertEquals(1, JobRequests.count(listed, Material.PLATE, status -> status.info().resource()));
+        assertEquals(0, JobRequests.count(listed, Material.BLANK, status -> status.info().resource()));
         storage.insert(Material.BLANK, 1, Action.EXECUTE, Actor.EMPTY);
         step(task);
         assertEquals(100, storage.get(Material.PLATE));

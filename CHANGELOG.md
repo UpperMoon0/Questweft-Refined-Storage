@@ -2,7 +2,8 @@
 
 ## 0.0.1 — Unreleased
 
-- Added JVM tests for partial delivery, a full destination, retries and task snapshot restoration with both supported Refined Storage 2 builds.
+- Added optional requested item filters for listed crafting jobs across all five targets.
+- Added JVM tests for partial delivery, a full destination, retries and task snapshot restoration with Refined Storage 2.0.13 and 3.5.0.
 - Added Forge 1.12.2 and 1.16.5 active network infrastructure, capacity and filtered pattern measurements.
 - Added Forge 1.12.2 and 1.16.5 committed crafting hooks and upstream bytecode checks.
 - Added 20 server-side Refined Storage measurement tasks for Minecraft 1.21.1 on NeoForge.

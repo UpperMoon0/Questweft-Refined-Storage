@@ -4,7 +4,7 @@
 
 Give a storage network a job in the quest book. Ask teams to keep a reserve of iron, connect external inventories, or keep a disk drive below 80% utilization.
 
-[Version matrix and source review](docs/upstreams.md) · [Example tasks](examples/tasks.snbt) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/UpperMoon0/Questweft-Refined-Storage/issues) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
+[Task matrix and play guide](docs/tasks.md) · [Version matrix and source review](docs/upstreams.md) · [Example tasks](examples/tasks.snbt) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/UpperMoon0/Questweft-Refined-Storage/issues) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
 
 
 ## Minecraft targets
@@ -59,7 +59,7 @@ Use the namespace `questweft_refined_storage`. Item stock and patterns require a
 | `item_stock` | Stored items |
 | `fluid_stock` | Stored fluid (mB) |
 | `patterns` | Patterns for item |
-| `jobs` | Listed crafting tasks |
+| `jobs` | Listed crafting tasks, optionally filtered by requested item ID |
 | `crafters` | Active pattern providers |
 | `external` | Active external storage nodes |
 | `wireless` | Active wireless transmitters |
@@ -88,6 +88,8 @@ Each internal pattern iteration that commits its items qualifies once, including
 Keep a team member online and the target loaded. Check power, the bound block and the exact filter ID. Missing targets, ambiguous networks and unknown filters cannot satisfy even a zero threshold. Gaps interrupt an unfinished sustained objective. After a split, the probe follows the bound block's network. Check the team's binding after replacing a machine.
 
 ## Development
+
+Run `python3 tools/check-task-matrix.py` to compare each version column and its task count with the bundled English task names and the reference table.
 
 Use Java 21 and `./gradlew :neoforge-1.21.1:build --max-workers=1`. The build resolves a pinned core from NsTut Maven. For local testing, supply a published binary with `-PquestweftMaven=file:///absolute/path/to/repository`. The artifact is `dev.nstut.questweft:questweft_refined_storage-neoforge-1.21.1:0.0.1`. Add probes during common setup, include editor translations, and return -1 for an unavailable reading. Server samples are shared by network, filter and game tick. See the source notes for lifecycle and acceptance cases.
 

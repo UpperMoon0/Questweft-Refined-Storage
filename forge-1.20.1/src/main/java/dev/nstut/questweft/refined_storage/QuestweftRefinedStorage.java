@@ -36,7 +36,18 @@ public final class QuestweftRefinedStorage {
             grid("power", "redstone", n -> n.getEnergyStorage().getEnergyStored());
             grid("power_capacity", "redstone", n -> n.getEnergyStorage().getMaxEnergyStored());
             grid("demand", "redstone", INetwork::getEnergyUsage);
-            grid("jobs", "clock_00", n -> n.getCraftingManager().getTasks().size());
+            Metrics.register(PREFIX + "jobs", "minecraft:item/clock_00", (target, filter) -> {
+                var network = network(target);
+                if (network == null) return -1;
+                var id = filter.isEmpty() ? null : ResourceLocation.tryParse(filter);
+                var item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+                if (!filter.isEmpty() && (item == null || item == net.minecraft.world.item.Items.AIR)) return -1;
+                return samples.get(network, target.getLevel().getGameTime(), "jobs/" + filter,
+                        () -> JobRequests.count(network.getCraftingManager().getTasks(), item, task -> {
+                            var stack = task.getRequested().getItem();
+                            return stack == null ? null : stack.getItem();
+                        }));
+            }, QuestweftRefinedStorage::network);
             grid("devices", "redstone", n -> count(n, null));
             grid("importers", "hopper", n -> count(n, "importer"));
             grid("exporters", "hopper", n -> count(n, "exporter"));

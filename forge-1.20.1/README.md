@@ -1,5 +1,7 @@
 # Questweft Refined Storage for Forge 1.20.1
 
+[Task matrix and play guide](../docs/tasks.md)
+
 Install Questweft core 0.0.1 for Forge, its required FTB mods, Architectury and Refined Storage 1.12.4. Use the Forge 47.4.21 target and matching loader artifacts on both sides.
 
 Bind one loaded controller or active drive. Choose online, leave Filter blank and set threshold 1 and duration 12000 for ten minutes at 20 TPS. To monitor iron, choose item_stock, set Filter to minecraft:iron_ingot, threshold 10000 and duration 0. Use the main task reference with these Forge-specific rules.

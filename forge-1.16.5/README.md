@@ -2,7 +2,7 @@
 
 Install the matching Questweft core, its FTB dependencies and refinedstorage 1.9.18. This adapter is experimental. Use a separate test world. Publish the core locally first and run `../gradlew build -PquestweftMaven="file://$HOME/.m2/repository"` from this directory.
 
-The native tasks support team links and the core detection scopes. This target registers the following measurements.
+The native tasks support team links and the core detection scopes. The following list covers common readings. See the [full task matrix](../docs/tasks.md) for all registered tasks.
 
 - `questweft_refined_storage:online`
 - `questweft_refined_storage:devices`

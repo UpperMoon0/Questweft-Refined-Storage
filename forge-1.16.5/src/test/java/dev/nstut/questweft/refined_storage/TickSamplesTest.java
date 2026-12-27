@@ -29,4 +29,12 @@ public class TickSamplesTest {
         assertEquals(3, samples.get(first, 10, "jobs", () -> ++reads[0]));
         assertEquals(4, samples.get(first, 11, "devices", () -> ++reads[0]));
     }
+
+    @Test public void requestedOutputCountsJobsIncludingUnfilteredFluidJobs() {
+        Object plate = new Object(), bolt = new Object();
+        java.util.List<Object> jobs = java.util.Arrays.asList(plate, null, plate, bolt);
+        assertEquals(4, JobRequests.count(jobs, null, job -> { throw new AssertionError(); }));
+        assertEquals(2, JobRequests.count(jobs, plate, job -> job));
+        assertEquals(0, JobRequests.count(jobs, new Object(), job -> job));
+    }
 }

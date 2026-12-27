@@ -46,7 +46,16 @@ public final class QuestweftRefinedStorage {
             grid("online", "redstone", n -> 1);
             grid("power", "redstone", n -> n.getComponent(EnergyNetworkComponent.class).getStored());
             grid("power_capacity", "redstone", n -> n.getComponent(EnergyNetworkComponent.class).getCapacity());
-            grid("jobs", "clock_00", n -> n.getComponent(AutocraftingNetworkComponent.class).getStatuses().size());
+            Metrics.register(PREFIX + "jobs", "minecraft:item/clock_00", (target, filter) -> {
+                var network = resolve(target);
+                if (network == null) return -1;
+                var id = filter.isEmpty() ? null : Identifier.tryParse(filter);
+                var item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+                if (!filter.isEmpty() && (item == null || item == net.minecraft.world.item.Items.AIR)) return -1;
+                return samples.get(network, target.getLevel().getGameTime(), "jobs/" + filter,
+                        () -> JobRequests.count(network.getComponent(AutocraftingNetworkComponent.class).getStatuses(), item,
+                                status -> status.info().resource() instanceof ItemResource output ? output.item() : null));
+            }, QuestweftRefinedStorage::resolve);
             grid("wireless", "ender_pearl", n -> n.getComponent(GraphNetworkComponent.class).getContainers()
                     .stream().filter(c -> c instanceof InWorldNetworkNodeContainer world && !world.isRemoved()
                             && c.getNode() instanceof AbstractNetworkNode node && node.isActive()

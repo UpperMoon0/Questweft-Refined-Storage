@@ -38,4 +38,12 @@ class TickSamplesTest {
         assertEquals(99, TickSamples.percent(Long.MAX_VALUE - 1, Long.MAX_VALUE));
         assertEquals(100, TickSamples.percent(Long.MAX_VALUE, Long.MAX_VALUE));
     }
+
+    @Test public void requestedOutputCountsJobsIncludingUnfilteredFluidJobs() {
+        Object plate = new Object(), bolt = new Object();
+        java.util.List<Object> jobs = java.util.Arrays.asList(plate, null, plate, bolt);
+        assertEquals(4, JobRequests.count(jobs, null, job -> { throw new AssertionError(); }));
+        assertEquals(2, JobRequests.count(jobs, plate, job -> job));
+        assertEquals(0, JobRequests.count(jobs, new Object(), job -> job));
+    }
 }

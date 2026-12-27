@@ -5,10 +5,10 @@ This matrix tracks reviewed upstream source and binary availability. An upstream
 | Minecraft | Loader | Upstream tag and artifact | Questweft status |
 |---|---|---|---|
 | 1.12.2 | Forge | [v1.6.16](https://github.com/refinedmods/refinedstorage/tree/2ed9fc1f7b95ad2e5d2b59eb76cc4576c2c035e6) · [wEzhu0F6](https://modrinth.com/mod/refined-storage/version/wEzhu0F6) | [Experimental adapter](../forge-1.12.2/README.md), game checks pending |
-| 1.16.5 | Forge | [v1.9.18](https://github.com/refinedmods/refinedstorage/tree/ce027b13c7c143368c325d37a60fcfd592c51166) · [ubJGKwUA](https://modrinth.com/mod/refined-storage/version/ubJGKwUA) | [Experimental adapter](../forge-1.16.5/README.md), game checks pending |
+| 1.16.5 | Forge | [v1.9.18](https://github.com/refinedmods/refinedstorage/tree/ce027b13c7c143368c325d37a60fcfd592c51166) · [ubJGKwUA](https://modrinth.com/mod/refined-storage/version/ubJGKwUA) | [Experimental adapter](../forge-1.16.5/README.md), native editor processing fields round-tripped, machine checks pending |
 | 1.20.1 | Forge | [v1.12.4](https://github.com/refinedmods/refinedstorage/tree/8ed764669911a5e40c15075bb430d10e4eec483d) · [ZITLFjjf](https://modrinth.com/mod/refined-storage/version/ZITLFjjf) | [Forge target](../forge-1.20.1/README.md), Gradle build, unit tests and two-network GameTest passed |
 | 1.21.1 | NeoForge | [v2.0.13](https://github.com/refinedmods/refinedstorage2/tree/11914804f5de09267891fab43c9680428940b87b) · [sHHQkypn](https://modrinth.com/mod/refined-storage/version/sHHQkypn) | Network lifecycle tested, crafting acceptance pending |
-| 26.1.2 | NeoForge | [v3.5.0](https://github.com/refinedmods/refinedstorage2/tree/6332d219ad9d68bfe8317058fe975f8bc85606c9) · [l1fy4PmE](https://modrinth.com/mod/refined-storage/version/l1fy4PmE) | [NeoForge target](../neoforge-26.1.2/README.md), seven tests and controller GameTest passed |
+| 26.1.2 | NeoForge | [v3.5.0](https://github.com/refinedmods/refinedstorage2/tree/6332d219ad9d68bfe8317058fe975f8bc85606c9) · [l1fy4PmE](https://modrinth.com/mod/refined-storage/version/l1fy4PmE) | [NeoForge target](../neoforge-26.1.2/README.md), 12 JVM tests and controller GameTest passed |
 | 26.2 | NeoForge | No matching Modrinth release. Upstream main points at v3.5.0 for 26.1.2. A Modrinth 26.2 search returned only an addon. | No build |
 
 ## Refined Storage source notes
@@ -46,3 +46,7 @@ Forge 1.16.5 uses `CraftingNode.update` in 1.9.18. A redirect preserves the actu
 The 1.21.1 and 26.1.2 tests instantiate the pinned Refined Storage `TaskImpl`, `RootStorageImpl` and `LimitedStorageImpl`. A one-slot destination accepts one of two crafted products. One hundred retries leave a single committed pattern and a single pending item. Restoring the upstream task snapshot and expanding storage returns just the pending item. Other cases exercise a completely full destination, manual stock, cancellation before crafting and restoration after cancellation.
 
 These tests exercise the actual upstream task state machine in the JVM. They do not cover world serialization, the live block entity hook or team synchronization.
+
+## Filtering listed jobs
+
+All three Forge pins expose `ICraftingManager.getTasks` and `ICraftingTask.getRequested`. The request has a nullable item stack for fluid jobs. On NeoForge with Refined Storage 2.0.13 and 3.5.0, `AutocraftingNetworkComponentImpl.getStatuses` combines provider lists. `TaskStatus.info().resource()` identifies the top-level request. Matching compares the registered item independent of components. The tests inspect a real blocked `TaskImpl` to distinguish the requested product from missing ingredients and quantity.
