@@ -67,6 +67,8 @@ public final class LegacyMetrics {
             return net.getCraftingManager().getPatterns().stream()
                     .filter(pattern -> pattern.getOutputs().stream().anyMatch(stack -> stack.getItem() == item)).count();
         }, LegacyMetrics::network);
+        shared(event, "imported_items", n -> Traffic.read(n, true));
+        shared(event, "exported_items", n -> Traffic.read(n, false));
         shared(event, "online", n -> 1);
         shared(event, "devices", n -> count(n, null));
         shared(event, "power", n -> n.getEnergy().getStored());

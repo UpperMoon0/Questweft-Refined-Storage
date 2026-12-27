@@ -2,10 +2,10 @@
 
 Give a storage network a job in the quest book. Ask teams to keep a reserve of iron, connect external inventories, or keep a disk drive below 80% utilization.
 
-Add 20 tasks to the FTB Quests editor. Choose a threshold and sustain it for as many ticks as your pack requires. Players can link their own machines with a Quest Linker. Pack authors can also choose a detection area or team claims.
+Add 22 tasks to the FTB Quests editor. Choose a threshold and sustain it for as many ticks as your pack requires. Players can link their own machines with a Quest Linker. Pack authors can also choose a detection area or team claims.
 
 The Minecraft 1.21.1 build requires NeoForge, Questweft, FTB Quests and its dependencies, and Refined Storage 2.0.13. Install on both clients and servers.
 
-The same 20 task IDs are available on Forge 1.12.2, 1.16.5 and 1.20.1 and on NeoForge 26.1.2. Inspect pending jobs by requested item or count committed internal crafts. Check the version guide for matching dependencies and test status.
+The same 22 task IDs are available on Forge 1.12.2, 1.16.5 and 1.20.1 and on NeoForge 26.1.2. Inspect pending jobs by requested item or count committed internal crafts. Measure the items accepted through importers and exporters. Check the version guide for matching dependencies and test status.
 
 [Setup and examples](https://github.com/UpperMoon0/Questweft-Refined-Storage) · [NsTut Discord](https://discord.gg/4vD9WuT2As)

@@ -65,6 +65,8 @@ Use the namespace `questweft_refined_storage`. Item stock and patterns require a
 | `wireless` | Active wireless transmitters |
 | `importers` | Active importers |
 | `exporters` | Active exporters |
+| `imported_items` | Items accepted into the network in the previous 20 ticks |
+| `exported_items` | Items accepted by export destinations in the previous 20 ticks |
 | `power` | Stored energy (FE) |
 | `power_capacity` | Energy capacity (FE) |
 | `demand` | Active idle demand (FE/t) |
@@ -75,7 +77,7 @@ Use the namespace `questweft_refined_storage`. Item stock and patterns require a
 
 Disk tasks require binding a disk drive and supplying an exact disk item ID such as `refinedstorage:1k_storage_disk`. They measure matching disks in that drive, in items or mB according to disk type. Mixed units are never summed. A disk of unknown or unlimited size makes numeric capacity and utilization unavailable. Idle demand sums configured usage for active nodes. It does not measure actual FE extracted. The network must have stored power when energy is required.
 
-Percentages round down. Zero capacity has no utilization. Network stock includes exposed external storage. Bus, importer, exporter and wireless counts describe active infrastructure. A running job can stall or be cancelled. Network snapshots cannot certify production, transfers, delivery or completed autocrafting.
+Percentages round down. Zero capacity has no utilization. Network stock includes exposed external storage. Bus, importer, exporter and wireless counts describe active infrastructure. A running job can stall or be cancelled. For gross item movement use the two traffic tasks with an empty filter. A loop can satisfy a throughput goal. Only internal crafting events certify completed pattern iterations. See the [logistics guide](docs/tasks.md#check-a-logistics-line).
 
 ### Count internal autocrafts
 

@@ -3,5 +3,9 @@
   "minVersion": "0.8",
   "package": "dev.nstut.questweft.refined_storage.mixin",
   "compatibilityLevel": "JAVA_8",
-  "mixins": ["InternalCraft"]
+  "mixins": [
+    "InternalCraft",
+    "ImportTraffic",
+    "ExportTraffic"
+  ]
 }

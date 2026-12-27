@@ -18,3 +18,5 @@ ftbquests.task.questweft_refined_storage.disk_percent=Refined Storage · Disk ut
 ftbquests.task.questweft_refined_storage.devices=Refined Storage · Active network nodes
 ftbquests.task.questweft_refined_storage.patterns=Refined Storage · Registered patterns
 ftbquests.task.questweft_refined_storage.internal_craft=Refined Storage · Internal autocrafts
+ftbquests.task.questweft_refined_storage.imported_items=Refined Storage · Items imported (last 20 ticks)
+ftbquests.task.questweft_refined_storage.exported_items=Refined Storage · Items exported (last 20 ticks)

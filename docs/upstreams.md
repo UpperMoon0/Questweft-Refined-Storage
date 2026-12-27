@@ -8,7 +8,7 @@ This matrix tracks reviewed upstream source and binary availability. An upstream
 | 1.16.5 | Forge | [v1.9.18](https://github.com/refinedmods/refinedstorage/tree/ce027b13c7c143368c325d37a60fcfd592c51166) · [ubJGKwUA](https://modrinth.com/mod/refined-storage/version/ubJGKwUA) | [Experimental adapter](../forge-1.16.5/README.md), native editor processing fields round-tripped, machine checks pending |
 | 1.20.1 | Forge | [v1.12.4](https://github.com/refinedmods/refinedstorage/tree/8ed764669911a5e40c15075bb430d10e4eec483d) · [ZITLFjjf](https://modrinth.com/mod/refined-storage/version/ZITLFjjf) | [Forge target](../forge-1.20.1/README.md), Gradle build, unit tests and two-network GameTest passed |
 | 1.21.1 | NeoForge | [v2.0.13](https://github.com/refinedmods/refinedstorage2/tree/11914804f5de09267891fab43c9680428940b87b) · [sHHQkypn](https://modrinth.com/mod/refined-storage/version/sHHQkypn) | Network lifecycle tested, crafting acceptance pending |
-| 26.1.2 | NeoForge | [v3.5.0](https://github.com/refinedmods/refinedstorage2/tree/6332d219ad9d68bfe8317058fe975f8bc85606c9) · [l1fy4PmE](https://modrinth.com/mod/refined-storage/version/l1fy4PmE) | [NeoForge target](../neoforge-26.1.2/README.md), 12 JVM tests and controller GameTest passed |
+| 26.1.2 | NeoForge | [v3.5.0](https://github.com/refinedmods/refinedstorage2/tree/6332d219ad9d68bfe8317058fe975f8bc85606c9) · [l1fy4PmE](https://modrinth.com/mod/refined-storage/version/l1fy4PmE) | [NeoForge target](../neoforge-26.1.2/README.md), 18 JVM tests and controller GameTest passed |
 | 26.2 | NeoForge | No matching Modrinth release. Upstream main points at v3.5.0 for 26.1.2. A Modrinth 26.2 search returned only an addon. | No build |
 
 ## Refined Storage source notes
@@ -50,3 +50,13 @@ These tests exercise the actual upstream task state machine in the JVM. They do 
 ## Filtering listed jobs
 
 All three Forge pins expose `ICraftingManager.getTasks` and `ICraftingTask.getRequested`. The request has a nullable item stack for fluid jobs. On NeoForge with Refined Storage 2.0.13 and 3.5.0, `AutocraftingNetworkComponentImpl.getStatuses` combines provider lists. `TaskStatus.info().resource()` identifies the top-level request. Matching compares the registered item independent of components. The tests inspect a real blocked `TaskImpl` to distinguish the requested product from missing ingredients and quantity.
+
+## Item movement
+
+The three Forge releases call `INetwork.insertItemTracked` after extraction in the importer update. That method can route part of a stack into crafting before inserting the balance into storage. Count the offered amount minus the returned remainder once. In exporter updates, only a non-simulated `ItemHandlerHelper.insertItem` contributes the accepted difference.
+
+Refined Storage 2.0.13 and 3.5.0 use `ImporterTransferStrategyImpl` with `TransferHelper.transfer`. Its return value excludes the portion returned through fallback storage. `ExporterTransferStrategyImpl` calls `InsertableStorage.insert` first with SIMULATE and then with EXECUTE. The hook observes the second call and checks its action. Both hooks require a matching `NetworkNodeActor` and an item resource. Third-party strategies bypassing these methods are outside coverage.
+
+Pinned bytecode tests verify each redirect and the 1.12.2 transformer. The two NeoForge targets also exercise upstream transfer fallback with simulated acceptance of 32 and real acceptance of 7. The [26.1.2 GameTest](../neoforge-26.1.2/README.md#verification) checks the installed hooks and device removal on a live controller with test-attached nodes. Other targets require separate gameplay checks. The importer targets the five-argument private overload by full descriptor because the strategy also declares three other methods named transfer.
+
+A two-stage task test pauses after a nested pattern makes two plates, persists the task snapshot and resumes the frame pattern. The pending request still identifies the frame. Both completed patterns remain visible in the final snapshot, with exactly one frame delivered.

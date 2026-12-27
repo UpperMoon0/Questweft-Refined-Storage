@@ -137,5 +137,19 @@
   "ftbquests.task.questweft_refined_storage.internal_craft.output": "Primary output item ID (optional)",
   "ftbquests.task.questweft_refined_storage.internal_craft.recipe": "Recipe ID (leave empty)",
   "ftbquests.task.questweft_refined_storage.internal_craft.recipe.tooltip": "Refined Storage internal patterns store their layout without a Minecraft recipe ID.",
-  "ftbquests.task.questweft_refined_storage.internal_craft.count": "Completed operations"
+  "ftbquests.task.questweft_refined_storage.internal_craft.count": "Completed operations",
+  "ftbquests.task.questweft_refined_storage.imported_items.threshold": "Target",
+  "ftbquests.task.questweft_refined_storage.imported_items.comparison": "Comparison",
+  "ftbquests.task.questweft_refined_storage.imported_items.duration": "Consecutive ticks",
+  "ftbquests.task.questweft_refined_storage.imported_items.duration.tooltip": "Use 0 for a single reading. At 20 TPS, 1200 ticks is one minute.",
+  "ftbquests.task.questweft_refined_storage.imported_items.filter": "Filter (leave empty)",
+  "ftbquests.task.questweft_refined_storage.imported_items.filter.tooltip": "Gross item movement through active devices. Leave the filter empty.",
+  "ftbquests.task.questweft_refined_storage.imported_items": "Refined Storage · Items imported (last 20 ticks)",
+  "ftbquests.task.questweft_refined_storage.exported_items.threshold": "Target",
+  "ftbquests.task.questweft_refined_storage.exported_items.comparison": "Comparison",
+  "ftbquests.task.questweft_refined_storage.exported_items.duration": "Consecutive ticks",
+  "ftbquests.task.questweft_refined_storage.exported_items.duration.tooltip": "Use 0 for a single reading. At 20 TPS, 1200 ticks is one minute.",
+  "ftbquests.task.questweft_refined_storage.exported_items.filter": "Filter (leave empty)",
+  "ftbquests.task.questweft_refined_storage.exported_items.filter.tooltip": "Gross item movement through active devices. Leave the filter empty.",
+  "ftbquests.task.questweft_refined_storage.exported_items": "Refined Storage · Items exported (last 20 ticks)"
 }

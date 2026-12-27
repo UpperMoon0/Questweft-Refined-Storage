@@ -10,7 +10,8 @@ Each column represents one loader build. See [dependency pins and testing status
 | `disks`, `disk_capacity`, `disk_used`, `disk_percent` | Yes | Yes | Yes | Yes | Yes |
 | `power`, `power_capacity`, `demand` | Yes | Yes | Yes | Yes | Yes |
 | `jobs`, `internal_craft` | Yes | Yes | Yes | Yes | Yes |
-| Total | 20 | 20 | 20 | 20 | 20 |
+| `imported_items`, `exported_items` | Yes | Yes | Yes | Yes | Yes |
+| Total | 22 | 22 | 22 | 22 | 22 |
 
 The upstream matrix has no Refined Storage release for 26.2. NeoForge 1.21.1 uses Refined Storage 2.0.13. NeoForge 26.1.2 uses 3.5.0.
 
@@ -22,7 +23,7 @@ Link the controller or an active node for network tasks. Link the drive itself f
 
 To inspect requests for sticks, set `jobs` to minimum 1 with filter `minecraft:stick`. A single job requesting 64 sticks counts once. A tool request that uses sticks as ingredients contributes zero. The filter matches item type across metadata and component variants. Leaving it blank includes all listed jobs, including fluid requests. A blocked job can qualify. Use `internal_craft` for verified work.
 
-Importer and exporter tasks measure active infrastructure. They do not measure transferred quantities. Disk filters distinguish units by requiring one disk item ID. On 1.12.2 use a metadata suffix for disk variants, for example `refinedstorage:storage_disk@0`. Legacy 1.12.2 and 1.16.5 pattern filters may be blank to count all patterns. Set the output item on newer builds.
+Use `importers` and `exporters` for active device counts. Use `imported_items` and `exported_items` for actual movement. Disk filters distinguish units by requiring one disk item ID. On 1.12.2 use a metadata suffix for disk variants, for example `refinedstorage:storage_disk@0`. Legacy 1.12.2 and 1.16.5 pattern filters may be blank to count all patterns. Set the output item on newer builds.
 
 ## Repeatable order example
 
@@ -32,3 +33,11 @@ Importer and exporter tasks measure active infrastructure. They do not measure t
 4. For an alternative milestone, use the core compound objective in a separate non-repeatable quest. Reference distinct task IDs and choose the required number of completed tasks. See [contracts and compound objectives](https://github.com/UpperMoon0/Questweft/blob/feat/initial-implementation/docs/contracts.md).
 
 Test with a fresh team. Confirm that manual deposits leave operation progress unchanged. Craft once, reload the quest editor, then verify the output filter and window. Check the saved settings again after restarting the server.
+
+## Check a logistics line
+
+Choose `imported_items` for items entering the network or `exported_items` for items accepted by adjacent destinations. Leave the filter empty. Set minimum 64 and duration 1,200 to require at least 64 items per trailing second for one minute at 20 TPS. Link one powered endpoint per network.
+
+Each sample sums the previous 20 completed ticks from standard active devices. Simulations, rejected quantities, fluid transfers and manual deposits contribute zero. A removed or disconnected device stops contributing. History belongs to the device and network, and clears after server restart. The core's persisted operation windows apply separately to crafting orders.
+
+For a controlled test, isolate one exporter, disable autocrafting, put 64 items in network storage and leave space for only 7 in its destination. After the transfer, the export reading should peak at 7 and fall to zero once the window passes. Filling the destination before the test should keep the reading at zero. A return loop can generate real traffic repeatedly, so reserve progression rewards for committed crafting operations if duplication of credit matters.

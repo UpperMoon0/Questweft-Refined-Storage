@@ -11,6 +11,10 @@ public final class CraftTransformer implements IClassTransformer, Opcodes {
     private static final String STACK = "Lnet/minecraft/item/ItemStack;";
 
     @Override public byte[] transform(String name, String mapped, byte[] original) {
+        String base = "com.raoulvdberge.refinedstorage.apiimpl.network.node.NetworkNode";
+        if (original != null && ((base + "Importer").equals(mapped) || (base + "Exporter").equals(mapped))) {
+            return traffic(original, mapped.endsWith("Importer"));
+        }
         if (original == null || !TARGET.equals(mapped)) return original;
         ClassNode owner = new ClassNode();
         new ClassReader(original).accept(owner, 0);
@@ -69,5 +73,35 @@ public final class CraftTransformer implements IClassTransformer, Opcodes {
                 "(" + network + pattern + list + STACK + "Ljava/lang/Object;)V", false));
         method.instructions.insert(done, after);
         return true;
+    }
+
+    private static byte[] traffic(byte[] original, boolean inbound) {
+        ClassNode owner = new ClassNode();
+        new ClassReader(original).accept(owner, 0);
+        String api = "com/raoulvdberge/refinedstorage/api/network/";
+        String receiver = inbound ? api + "INetwork" : "net/minecraftforge/items/ItemHandlerHelper";
+        String handler = "Lnet/minecraftforge/items/IItemHandler;";
+        String signature = inbound ? "(" + STACK + "I)" + STACK : "(" + handler + STACK + "Z)" + STACK;
+        String hook = "dev/nstut/questweft/refined_storage/Traffic";
+        int calls = 0;
+        for (MethodNode method : owner.methods) {
+            if (!method.name.equals("update") || !method.desc.equals("()V")) continue;
+            for (AbstractInsnNode insn : method.instructions.toArray()) {
+                if (!(insn instanceof MethodInsnNode)) continue;
+                MethodInsnNode call = (MethodInsnNode)insn;
+                if (call.owner.equals(hook)) return original;
+                if (!call.owner.equals(receiver) || !call.name.equals(inbound ? "insertItemTracked" : "insertItem")
+                        || !call.desc.equals(signature)) continue;
+                String args = inbound ? "L" + receiver + ";" + STACK + "I" : handler + STACK + "Z";
+                method.instructions.insertBefore(insn, new VarInsnNode(ALOAD, 0));
+                method.instructions.set(insn, new MethodInsnNode(INVOKESTATIC, hook, inbound ? "accept" : "deliver",
+                        "(" + args + "L" + api + "node/INetworkNode;)" + STACK, false));
+                calls++;
+            }
+        }
+        if (calls != (inbound ? 1 : 2)) return original;
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        owner.accept(writer);
+        return writer.toByteArray();
     }
 }

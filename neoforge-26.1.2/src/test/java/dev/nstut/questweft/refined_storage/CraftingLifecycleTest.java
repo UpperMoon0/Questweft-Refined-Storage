@@ -21,7 +21,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CraftingLifecycleTest {
-    private enum Material implements ResourceKey { BLANK, PLATE }
+    private enum Material implements ResourceKey { BLANK, PLATE, FRAME }
 
     private final RootStorageImpl storage = new RootStorageImpl();
 
@@ -142,5 +142,51 @@ class CraftingLifecycleTest {
         assertFalse(restored.shouldNotify());
         assertEquals(1, storage.get(Material.BLANK));
         assertEquals(0, storage.get(Material.PLATE));
+    }
+
+    @Test void importerReturnsOnlyTheActualAcceptanceAfterAPartialCommit() {
+        StorageImpl source = new StorageImpl();
+        source.insert(Material.PLATE, 32, Action.EXECUTE, Actor.EMPTY);
+        long moved = com.refinedmods.refinedstorage.api.storage.TransferHelper.transfer(
+                Material.PLATE, 32, Actor.EMPTY, source,
+                (key, amount, action, actor) -> action == Action.SIMULATE ? amount : 7L, source);
+        assertEquals(7, moved);
+        assertEquals(25, source.extract(Material.PLATE, 32, Action.SIMULATE, Actor.EMPTY));
+        assertEquals(0, com.refinedmods.refinedstorage.api.storage.TransferHelper.transfer(
+                Material.PLATE, 25, Actor.EMPTY, source, (key, amount, action, actor) -> 0L, source));
+        assertEquals(25, source.extract(Material.PLATE, 32, Action.SIMULATE, Actor.EMPTY));
+    }
+
+    @Test void restoredTwoStageJobKeepsNestedOutputSeparateFromTheFinalRequest() {
+        storage.addSource(new StorageImpl());
+        storage.insert(Material.BLANK, 1, Action.EXECUTE, Actor.EMPTY);
+        Pattern press = new Pattern(UUID.randomUUID(), PatternLayout.internal(
+                List.of(new Ingredient(1, List.of(Material.BLANK))),
+                List.of(new ResourceAmount(Material.PLATE, 2)), List.of()));
+        Pattern join = new Pattern(UUID.randomUUID(), PatternLayout.internal(
+                List.of(new Ingredient(2, List.of(Material.PLATE))),
+                List.of(new ResourceAmount(Material.FRAME, 1)), List.of()));
+        var plan = new TaskPlan(Material.FRAME, 1, join, Map.of(
+                press, new TaskPlan.PatternPlan(false, 1, Map.of(0, Map.of(Material.BLANK, 1L))),
+                join, new TaskPlan.PatternPlan(true, 1, Map.of(0, Map.of(Material.PLATE, 2L)))),
+                List.of(new ResourceAmount(Material.BLANK, 1)));
+        TaskImpl task = new TaskImpl(plan, Actor.EMPTY, true);
+        step(task);
+        task.step(storage, pattern -> List.of(), new StepBehavior() {
+            @Override public boolean canStep(Pattern pattern) { return pattern.equals(press); }
+        }, TaskListener.EMPTY);
+        var midway = task.createSnapshot();
+        assertEquals(1, midway.completedPatterns().size());
+        assertEquals(2, midway.internalStorage().get(Material.PLATE));
+        assertEquals(0, storage.get(Material.PLATE));
+        TaskImpl resumed = new TaskImpl(midway);
+        var listed = List.of(resumed.getStatus());
+        assertEquals(0, JobRequests.count(listed, Material.PLATE, status -> status.info().resource()));
+        assertEquals(1, JobRequests.count(listed, Material.FRAME, status -> status.info().resource()));
+        for (int tick = 0; tick < 10 && resumed.getState() != TaskState.COMPLETED; tick++) step(resumed);
+        assertEquals(TaskState.COMPLETED, resumed.getState());
+        assertEquals(2, resumed.createSnapshot().completedPatterns().size());
+        assertEquals(0, storage.get(Material.PLATE));
+        assertEquals(1, storage.get(Material.FRAME));
     }
 }

@@ -13,7 +13,7 @@ Use the Gradle 9.8.0 wrapper in this directory. The build resolves the pinned co
 ./gradlew -PquestweftMaven="file://$HOME/.m2/repository" -Pacceptance runGameTestServer
 ```
 
-The first command packages the mod and sources under `build/libs`. The acceptance profile disables packaging, starts the GameTest server with Refined Storage and FTB Quests, loads the internal crafting hook and checks a creative controller before and after removal.
+The first command packages the mod and sources under `build/libs`. The acceptance profile disables packaging, starts the GameTest server with Refined Storage and FTB Quests, loads the internal crafting hook and checks a creative controller, import and export strategy calls, and device removal.
 
 ## Measurement semantics
 
@@ -27,4 +27,4 @@ The dependency is [Refined Storage 3.5.0](https://modrinth.com/mod/refined-stora
 
 ## Verification
 
-Twelve JVM tests passed on Java 25. The NeoForge GameTest server passed the controller test with the locally published core binary. This verifies registration, network formation and invalidation on removal. The crafting tests exercise the upstream task engine in isolation. An in-world crafting job, client editor and multiplayer synchronization still require acceptance testing.
+Eighteen JVM tests passed on Java 25. The NeoForge GameTest server passed the controller test with the locally published core binary. The test attaches upstream importer and exporter nodes to the placed creative controller network. With an in-memory source and a destination accepting only 7 of 32 items, the live hooks recorded 32 imports and 7 exports. The other 25 stayed in network storage. Removing the importer cleared the reading. Physical inventory faces, transport upgrades and third-party handlers still need separate tests. The crafting tests exercise the upstream task engine in isolation. An in-world crafting job, client editor and multiplayer synchronization still require acceptance testing.
