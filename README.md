@@ -7,7 +7,18 @@ Give a storage network a job in the quest book. Ask teams to keep a reserve of i
 [Version matrix and source review](docs/upstreams.md) · [Example tasks](examples/tasks.snbt) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/UpperMoon0/Questweft-Refined-Storage/issues) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
 
 
-## Choosing targets
+## Minecraft targets
+
+The main guide describes NeoForge 1.21.1. Use the matching loader build on both sides. These experimental ports have separate dependency pins and task lists. Test on a copy of your world.
+
+- [Forge 1.12.2](forge-1.12.2/README.md)
+- [Forge 1.16.5](forge-1.16.5/README.md)
+- [Forge 1.20.1](forge-1.20.1/README.md)
+- [NeoForge 26.1.2](neoforge-26.1.2/README.md)
+
+On 1.12.2 and 1.16.5 craft the linker with iron, a compass and redstone. On newer targets use copper in place of iron. A team can use a primary link, several links or an area of loaded machines. Claim discovery uses FTB Utilities on 1.12.2 and FTB Chunks on later versions. The core item stock task can also read one online member or combine team inventories.
+
+## Choosing targets on NeoForge 1.21.1
 
 Use a **Quest Linker** on a team machine and check `/questweft links`. Craft it with a compass, copper ingot and redstone dust. Select **Primary link** for one endpoint or **All team links** to include multiple devices. Radius, area, dimension and FTB Chunks scopes support automatic team attribution. See the [scope guide](https://github.com/UpperMoon0/Questweft/blob/feat/initial-implementation/docs/scopes.md) for ownership, aggregation and loaded chunk requirements. The operator command `bind` replaces all team links. Use `add` to preserve existing links.
 

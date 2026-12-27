@@ -1,2 +1,2 @@
 @Library('nstut-ci') _
-nstutQuestweft()
+nstutQuestweft(neo2612: true)

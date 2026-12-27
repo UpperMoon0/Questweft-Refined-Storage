@@ -1,0 +1,91 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.142'
+}
+group = 'dev.nstut.questweft'
+version = mod_version
+base.archivesName = 'questweft_refined_storage-neoforge-26.1.2'
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    maven { url = 'https://maven.ftb.dev/releases' }
+    exclusiveContent {
+        forRepository {
+            maven { url = providers.gradleProperty('questweftMaven').orElse('https://nstut.cloud/maven').get() }
+        }
+        filter { includeGroup 'dev.nstut.questweft' }
+    }
+}
+neoForge {
+    enable {
+        version = '26.1.2.76'
+        disableRecompilation = true
+    }
+    runs {
+        client { client() }
+        server { server() }
+    }
+    mods {
+        questweft_refined_storage { sourceSet sourceSets.main }
+    }
+}
+dependencies {
+    compileOnly 'org.apiguardian:apiguardian-api:1.1.2'
+    implementation 'dev.nstut.questweft:questweft-neoforge-26.1.2:0.0.1'
+    implementation 'maven.modrinth:refined-storage:l1fy4PmE'
+    testImplementation 'org.ow2.asm:asm-tree:9.8'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+
+test { useJUnitPlatform() }
+publishing {
+    publications {
+        mod(MavenPublication) {
+            artifactId = base.archivesName.get()
+            from components.java
+        }
+    }
+}
+jar { manifest.attributes('Implementation-Version': project.version) }
+
+processResources {
+    inputs.property('mod_version', project.version)
+    filesMatching('META-INF/neoforge.mods.toml') {
+        filter { line -> line.replace('${file.jarVersion}', project.version.toString()) }
+    }
+}
+
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.compileClasspath
+
+tasks.withType(JavaCompile).configureEach { options.incremental = false }
+
+if (providers.gradleProperty('acceptance').isPresent()) {
+    sourceSets.main.java.srcDir 'src/acceptance/java'
+    neoForge.runs {
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('build/game-test')
+        }
+    }
+    tasks.withType(Jar).configureEach { enabled = false }
+    tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+        def log = project.file('build/game-test/logs/latest.log')
+        long start
+        doFirst { start = System.currentTimeMillis() }
+        doLast {
+            if (!log.isFile() || log.lastModified() < start || !log.text.contains('Questweft Refined Storage controller acceptance passed')) {
+                throw new GradleException('The Refined Storage controller test did not report success')
+            }
+        }
+    }
+}

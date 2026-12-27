@@ -1,0 +1,8 @@
+[{
+  "modid": "questweft_refined_storage",
+  "name": "Questweft Refined Storage",
+  "description": "Team-bound industrial monitoring for FTB Quests",
+  "version": "${version}",
+  "mcversion": "1.12.2",
+  "authorList": ["NsTut"]
+}]

@@ -1,0 +1,9 @@
+ftbquests.task.questweft_refined_storage.online=Refined Storage · Storage network online
+ftbquests.task.questweft_refined_storage.devices=Refined Storage · Network nodes
+ftbquests.task.questweft_refined_storage.power=Refined Storage · Stored energy (FE)
+ftbquests.task.questweft_refined_storage.power_capacity=Refined Storage · Energy capacity (FE)
+ftbquests.task.questweft_refined_storage.demand=Refined Storage · Network demand (FE/t)
+ftbquests.task.questweft_refined_storage.patterns=Refined Storage · Registered patterns
+ftbquests.task.questweft_refined_storage.jobs=Refined Storage · Listed crafting tasks
+ftbquests.task.questweft_refined_storage.item_stock=Refined Storage · Stored items
+ftbquests.task.questweft_refined_storage.fluid_stock=Refined Storage · Stored fluid (mB)
