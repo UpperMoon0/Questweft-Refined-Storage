@@ -17,6 +17,18 @@ class TickSamplesTest {
         assertEquals(5, samples.get(network, 1, "iron", () -> 5));
     }
 
+    @Test void twoAnchorsCanSplitAndRejoinWithoutRetainingOldMeasurements() {
+        var samples = new TickSamples<Object>();
+        var first = new Object();
+        var second = new Object();
+        assertEquals(80, samples.get(first, 5, "items", () -> 80));
+        assertEquals(80, samples.get(first, 5, "items", () -> { throw new AssertionError(); }));
+        assertEquals(30, samples.get(first, 6, "items", () -> 30));
+        assertEquals(45, samples.get(second, 6, "items", () -> 45));
+        assertEquals(75, samples.get(second, 7, "items", () -> 75));
+        assertEquals(75, samples.get(second, 7, "items", () -> { throw new AssertionError(); }));
+    }
+
     @Test void utilizationFailsClosedAndNeverRoundsUp() {
         assertEquals(-1, TickSamples.percent(0, 0));
         assertEquals(-1, TickSamples.percent(2, 1));

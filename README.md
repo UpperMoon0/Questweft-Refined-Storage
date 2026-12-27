@@ -6,7 +6,14 @@ Give a storage network a job in the quest book. Ask teams to keep a reserve of i
 
 [Version matrix and source review](docs/upstreams.md) · [Example tasks](examples/tasks.snbt) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/UpperMoon0/Questweft-Refined-Storage/issues) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
 
+
+## Choosing targets
+
+Use a **Quest Linker** on a team machine and check `/questweft links`. Craft it with a compass, copper ingot and redstone dust. Select **Primary link** for one endpoint or **All team links** to include multiple devices. Radius, area, dimension and FTB Chunks scopes support automatic team attribution. See the [scope guide](https://github.com/UpperMoon0/Questweft/blob/feat/initial-implementation/docs/scopes.md) for ownership, aggregation and loaded chunk requirements. The operator command `bind` replaces all team links. Use `add` to preserve existing links.
+
 ## Installation
+
+See the [Forge 1.20.1 adapter](forge-1.20.1/README.md) for Java 17 builds, pins and measurement differences.
 
 This development target uses Minecraft 1.21.1, Java 21 and NeoForge 21.1.240. Install the same mods on server and clients.
 
@@ -21,6 +28,12 @@ This development target uses Minecraft 1.21.1, Java 21 and NeoForge 21.1.240. In
 3. For **Stored items**, set the filter to `minecraft:iron_ingot`, minimum to 10,000 and duration to 1,200 ticks for one minute at 20 TPS. Set **Disk capacity by type** to 1,000 and the filter to `refinedstorage:1k_storage_disk` for 200 ticks to require that capacity for ten seconds.
 
 [Example task data](examples/tasks.snbt) shows the serialized fields for both tasks. If editing quest files offline, merge the task objects into a quest's tasks list and assign unique IDs.
+
+## Linked targets
+
+For a network-wide task with linked targets and sum aggregation, each active Refined Storage network contributes once. Binding two blocks on a network holding 5,000 ingots still measures 5,000. A separate network holding 1,000 more brings the total to 6,000. Identity follows the live network object at each sample, so a split can produce two readings and a merge collapses them into one.
+
+Disk tasks use each bound drive separately. Two drives on the same network can both contribute matching disks. Crafting events count individual committed operations separately from these snapshots.
 
 ## Task reference
 

@@ -68,7 +68,7 @@ public final class QuestweftRefinedStorage {
                             .getPatternsByOutput(new ItemResource(i)).size()).orElse(-1L));
             for (var metric : new String[]{"disks", "disk_used", "disk_capacity", "disk_percent"})
                 Metrics.register(PREFIX + metric, "minecraft:item/iron_nugget",
-                        (target, filter) -> disks(target, filter, metric));
+                        (target, filter) -> disks(target, filter, metric), target -> target);
         });
     }
 
@@ -130,7 +130,7 @@ public final class QuestweftRefinedStorage {
             var network = resolve(target);
             if (network == null) return -1;
             return samples.get(network, target.getLevel().getGameTime(), name, () -> read.applyAsLong(network));
-        });
+        }, QuestweftRefinedStorage::resolve);
     }
 
     private interface Filtered {
@@ -143,6 +143,6 @@ public final class QuestweftRefinedStorage {
             var network = resolve(target);
             if (network == null || id == null) return -1;
             return samples.get(network, target.getLevel().getGameTime(), name + "/" + id, () -> read.read(network, id));
-        });
+        }, QuestweftRefinedStorage::resolve);
     }
 }
