@@ -1,0 +1,28 @@
+# Questweft Refined Storage compatibility
+
+This matrix tracks reviewed upstream source and binary availability. An upstream release alone does not establish Questweft support. Only the 1.21.1 adapter is implemented. No runtime compatibility is claimed beyond game testing.
+
+| Minecraft | Loader | Upstream tag and artifact | Questweft status |
+|---|---|---|---|
+| 1.12.2 | Forge | [v1.6.16](https://github.com/refinedmods/refinedstorage/tree/2ed9fc1f7b95ad2e5d2b59eb76cc4576c2c035e6) · [wEzhu0F6](https://modrinth.com/mod/refined-storage/version/wEzhu0F6) | No build |
+| 1.16.5 | Forge | [v1.9.18](https://github.com/refinedmods/refinedstorage/tree/ce027b13c7c143368c325d37a60fcfd592c51166) · [ubJGKwUA](https://modrinth.com/mod/refined-storage/version/ubJGKwUA) | No build |
+| 1.20.1 | Forge | [v1.12.4](https://github.com/refinedmods/refinedstorage/tree/8ed764669911a5e40c15075bb430d10e4eec483d) · [ZITLFjjf](https://modrinth.com/mod/refined-storage/version/ZITLFjjf) | No build |
+| 1.21.1 | NeoForge | [v2.0.13](https://github.com/refinedmods/refinedstorage2/tree/11914804f5de09267891fab43c9680428940b87b) · [sHHQkypn](https://modrinth.com/mod/refined-storage/version/sHHQkypn) | Development target, game acceptance pending |
+| 26.1.2 | NeoForge | [v3.5.0](https://github.com/refinedmods/refinedstorage2/tree/6332d219ad9d68bfe8317058fe975f8bc85606c9) · [l1fy4PmE](https://modrinth.com/mod/refined-storage/version/l1fy4PmE) | No build |
+| 26.2 | NeoForge | No matching Modrinth release. Upstream main points at v3.5.0 for 26.1.2. A Modrinth 26.2 search returned only an addon. | No build |
+
+## Refined Storage source notes
+
+
+* **1.12.2** — Under src/main/java/com/raoulvdberge/refinedstorage, tile/TileController.java:188 checks stored energy and redstone. apiimpl/autocrafting/CraftingManager.java:128 restores tasks, removes cancellations, and iterates tasks by UUID. apiimpl/autocrafting/task/CraftingTask.java:832 returns true both for missing requirements and for successful queue drain. Reject the missing-resource exit. Verify both crafting and processing queues and return of internal item/fluid storage.
+* **1.16.5 and 1.20.1** — Under src/main/java/com/refinedmods/refinedstorage/apiimpl, network/Network.java checks loaded state, energy against last usage and redstone. Connection changes are throttled. network/NetworkNodeGraph.java invalidates entries and calls disconnect hooks. Share item/fluid storage caches, distinguish configured demand from extraction, and measure performed exporter transfers after destination acceptance. autocrafting/CraftingManager.java:170/218 removes tasks returning true. autocrafting/task/v6/CraftingTask.java:164/162 drains item and fluid buffers only after all nodes finish. onCancelled also returns resources. Counting those insertions would award cancelled jobs.
+* **1.21.1 and 26.1.2** — Under refinedstorage-network/src/main/java/com/refinedmods/refinedstorage/api/network/impl, NetworkImpl.java dispatches add, removal, split and merge to components. storage/StorageNetworkComponentImpl.java adds/removes sources as containers join or leave. Distinguish aggregated storage from disks. node/AbstractNetworkNode.java extracts idle energy when active. node/controller/ControllerNetworkNode.java distinguishes actual storage from active contributions, with a separate display state. Version 3 adds details listeners and a five-tick energy notification interval. The common module's AbstractBaseNetworkNodeContainerBlockEntity.calculateActive includes loaded state, redstone and energy rules. Require network membership as well. ImporterNetworkNode and ExporterNetworkNode delegate to transfer strategies.
+* **Modern autocrafting** — refinedstorage-autocrafting-api/.../task/TaskImpl.java:140,240,295 lets cancelled tasks reach COMPLETED after returning internal storage. Network impl/autocrafting/TaskContainer.java:109–117 invokes taskCompleted even on exceptions. Require a successful step, actual completed state, and a non-cancelled snapshot. A toast, task disappearance, or callback alone is insufficient. The common module stores cancellation through TaskSnapshotPersistence in 2.x and TaskSnapshotCodecs in 3.x. Task listeners attach to storage and can intercept inserted resources for external patterns, so task fulfillment alone does not establish manufacture.
+
+### Adapter hook
+
+In 2.0.13, InternalTaskPattern.step simulates extraction before consuming ingredients, returning outputs and byproducts, and calling useIteration. The mixin uses the executed ingredient list and resolves the pattern provider through AutocraftingNetworkComponent.getProviderByPattern as AutocrafterBlockEntity.lookupProvider does. InternalCraftContractTest checks ordered extraction, output and iteration calls against the pinned jar.
+
+## Acceptance still needed
+
+In a real pack, test partial acceptance, failed insertion, simulation, external/manual fulfillment, cancellation, missing input, storage full, stalled output retry, split, merge, replacement, unload, save/restart, duplicate links, team isolation and reset. Bind to an authorized location and instance, reacquire the live network after topology changes, deduplicate by live network for measurements and durable job ID for progress, and invalidate uptime when evidence is lost. No game or build acceptance has been performed by this source audit.

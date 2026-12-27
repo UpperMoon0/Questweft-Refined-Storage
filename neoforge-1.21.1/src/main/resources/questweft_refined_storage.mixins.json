@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.nstut.questweft.refined_storage.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["PatternAccess", "ProviderAccess", "InternalCraft"]
+}

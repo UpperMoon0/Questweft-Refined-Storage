@@ -1,1 +1,69 @@
 # Questweft Refined Storage
+\n![Project mark](mark.svg)
+
+Give a storage network a job in the quest book. Ask teams to keep a reserve of iron, connect external inventories, or keep a disk drive below 80% utilization.
+
+[Version matrix and source review](docs/upstreams.md) · [Example tasks](examples/tasks.snbt) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/UpperMoon0/Questweft-Refined-Storage/issues) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
+
+## Installation
+
+This development target uses Minecraft 1.21.1, Java 21 and NeoForge 21.1.240. Install the same mods on server and clients.
+
+- [Questweft](https://github.com/UpperMoon0/Questweft) 0.0.1 and this integration
+- Refined Storage 2.0.13
+- FTB Quests 2101.1.42, FTB Library 2101.1.41, FTB Teams 2101.1.12 and Architectury API 13.0.11
+
+## Authoring
+
+1. As an operator, run `/questweft bind Alex 120 64 -40` in the network's dimension. Substitute a team member and the coordinates of an active disk drive or controller on a single network. Binding replaces the team's previous target. Use `/questweft unbind Alex` to clear it.
+2. In the FTB Quests editor, add a **Refined Storage** task. Choose a minimum, maximum or exact threshold and duration in server ticks. Zero duration requires a single matching reading.
+3. For **Stored items**, set the filter to `minecraft:iron_ingot`, minimum to 10,000 and duration to 1,200 ticks for one minute at 20 TPS. Set **Disk capacity by type** to 1,000 and the filter to `refinedstorage:1k_storage_disk` for 200 ticks to require that capacity for ten seconds.
+
+[Example task data](examples/tasks.snbt) shows the serialized fields for both tasks. If editing quest files offline, merge the task objects into a quest's tasks list and assign unique IDs.
+
+## Task reference
+
+Use the namespace `questweft_refined_storage`. Item stock and patterns require a registered item ID. Fluid stock requires a fluid ID such as `minecraft:water`. These keys match default components. All other filters may stay empty except where noted.
+
+| Task ID | Measurement |
+|---|---|
+| `internal_craft` | Committed internal autocrafting operations |
+| `online` | Storage network online |
+| `controller` | Active controllers |
+| `devices` | Active network nodes |
+| `item_stock` | Stored items |
+| `fluid_stock` | Stored fluid (mB) |
+| `patterns` | Patterns for item |
+| `jobs` | Listed crafting tasks |
+| `crafters` | Active pattern providers |
+| `external` | Active external storage nodes |
+| `wireless` | Active wireless transmitters |
+| `importers` | Active importers |
+| `exporters` | Active exporters |
+| `power` | Stored energy (FE) |
+| `power_capacity` | Energy capacity (FE) |
+| `demand` | Active idle demand (FE/t) |
+| `disks` | Installed disks by type |
+| `disk_capacity` | Disk capacity by type |
+| `disk_used` | Used disk space by type |
+| `disk_percent` | Disk utilization by type (%) |
+
+Disk tasks require binding a disk drive and supplying an exact disk item ID such as `refinedstorage:1k_storage_disk`. They measure matching disks in that drive, in items or mB according to disk type. Mixed units are never summed. A disk of unknown or unlimited size makes numeric capacity and utilization unavailable. Idle demand sums configured usage for active nodes. It does not measure actual FE extracted. The network must have stored power when energy is required.
+
+Percentages round down. Zero capacity has no utilization. Network stock includes exposed external storage. Bus, importer, exporter and wireless counts describe active infrastructure. A running job can stall or be cancelled. Network snapshots cannot certify production, transfers, delivery or completed autocrafting.
+
+### Count internal autocrafts
+
+Bind the autocrafter holding the pattern. In **Internal autocrafts**, enter an output such as `minecraft:stick` and an operation count. The input field matches the first consumed item in pattern order. Empty input and output fields accept any item. Leave the recipe field blank because the network stores a pattern layout without the original Minecraft recipe ID.
+
+Each internal pattern iteration that commits its items qualifies once, including intermediate products in a larger job. A batch of four sticks counts once. This condition excludes imports, external processing patterns, returned buffers, and manual crafting. Delivery and whole-job success are separate concepts. Testing in a live game remains pending.
+
+## Troubleshooting
+
+Keep a team member online and the target loaded. Check power, the bound block and the exact filter ID. Missing targets, ambiguous networks and unknown filters cannot satisfy even a zero threshold. Gaps interrupt an unfinished sustained objective. After a split, the probe follows the bound block's network. Check the team's binding after replacing a machine.
+
+## Development
+
+Use Java 21 and `./gradlew :neoforge-1.21.1:build --max-workers=1`. The build resolves a pinned core from NsTut Maven. For local testing, supply a published binary with `-PquestweftMaven=file:///absolute/path/to/repository`. The artifact is `dev.nstut.questweft:questweft_refined_storage-neoforge-1.21.1:0.0.1`. Add probes during common setup, include editor translations, and return -1 for an unavailable reading. Server samples are shared by network, filter and game tick. See the source notes for lifecycle and acceptance cases.
+
+MIT licensed. Upstream mods are separate dependencies.

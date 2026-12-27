@@ -1,0 +1,20 @@
+{
+  tasks: [
+    {
+        id: "7D1B88B100000001"
+        type: "questweft_refined_storage:item_stock"
+        filter: "minecraft:iron_ingot"
+        comparison: "MINIMUM"
+        threshold: 10000L
+        duration: 1200
+    },
+    {
+        id: "7D1B88B100000002"
+        type: "questweft_refined_storage:disk_capacity"
+        filter: "refinedstorage:1k_storage_disk"
+        comparison: "MINIMUM"
+        threshold: 1000L
+        duration: 200
+    }
+  ]
+}

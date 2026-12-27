@@ -1,0 +1,147 @@
+package dev.nstut.questweft.refined_storage;
+
+import com.refinedmods.refinedstorage.api.network.Network;
+import com.refinedmods.refinedstorage.api.network.autocrafting.AutocraftingNetworkComponent;
+import com.refinedmods.refinedstorage.api.network.energy.EnergyNetworkComponent;
+import com.refinedmods.refinedstorage.api.network.impl.node.AbstractNetworkNode;
+import com.refinedmods.refinedstorage.api.network.impl.node.controller.ControllerNetworkNode;
+import com.refinedmods.refinedstorage.api.network.impl.node.exporter.ExporterNetworkNode;
+import com.refinedmods.refinedstorage.api.network.impl.node.externalstorage.ExternalStorageNetworkNode;
+import com.refinedmods.refinedstorage.api.network.impl.node.importer.ImporterNetworkNode;
+import com.refinedmods.refinedstorage.api.network.impl.node.patternprovider.PatternProviderNetworkNode;
+import com.refinedmods.refinedstorage.api.network.node.GraphNetworkComponent;
+import com.refinedmods.refinedstorage.api.network.storage.StorageNetworkComponent;
+import com.refinedmods.refinedstorage.common.api.RefinedStorageApi;
+import com.refinedmods.refinedstorage.common.api.storage.StorageContainerItem;
+import com.refinedmods.refinedstorage.common.api.support.network.AbstractNetworkNodeContainerBlockEntity;
+import com.refinedmods.refinedstorage.common.api.support.network.InWorldNetworkNodeContainer;
+import com.refinedmods.refinedstorage.common.networking.WirelessTransmitterBlock;
+import com.refinedmods.refinedstorage.common.storage.diskdrive.AbstractDiskDriveBlockEntity;
+import com.refinedmods.refinedstorage.common.support.resource.FluidResource;
+import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
+import dev.nstut.questweft.api.Metrics;
+import dev.nstut.questweft.api.Processing;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+
+import java.util.function.ToLongFunction;
+
+@Mod("questweft_refined_storage")
+public final class QuestweftRefinedStorage {
+    private static final String PREFIX = "questweft_refined_storage:";
+    private final TickSamples<Network> samples = new TickSamples<>();
+
+    public QuestweftRefinedStorage(IEventBus bus) {
+        bus.addListener(this::setup);
+    }
+
+    private void setup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            Processing.register(PREFIX + "internal_craft", "minecraft:item/redstone");
+            grid("online", "redstone", n -> 1);
+            grid("power", "redstone", n -> n.getComponent(EnergyNetworkComponent.class).getStored());
+            grid("power_capacity", "redstone", n -> n.getComponent(EnergyNetworkComponent.class).getCapacity());
+            grid("jobs", "clock_00", n -> n.getComponent(AutocraftingNetworkComponent.class).getStatuses().size());
+            grid("wireless", "ender_pearl", n -> n.getComponent(GraphNetworkComponent.class).getContainers()
+                    .stream().filter(c -> c instanceof InWorldNetworkNodeContainer world && !world.isRemoved()
+                            && c.getNode() instanceof AbstractNetworkNode node && node.isActive()
+                            && world.getBlockState().getBlock() instanceof WirelessTransmitterBlock).count());
+            nodes("devices", "redstone", AbstractNetworkNode.class);
+            nodes("controller", "comparator", ControllerNetworkNode.class);
+            nodes("external", "chest_minecart", ExternalStorageNetworkNode.class);
+            nodes("crafters", "paper", PatternProviderNetworkNode.class);
+            nodes("importers", "hopper", ImporterNetworkNode.class);
+            nodes("exporters", "hopper", ExporterNetworkNode.class);
+            grid("demand", "redstone", Demand::idleDemand);
+
+            filtered("item_stock", "iron_ingot", (n, id) -> BuiltInRegistries.ITEM.getOptional(id)
+                    .map(i -> n.getComponent(StorageNetworkComponent.class).get(new ItemResource(i))).orElse(-1L));
+            filtered("fluid_stock", "water_bucket", (n, id) -> BuiltInRegistries.FLUID.getOptional(id)
+                    .map(f -> n.getComponent(StorageNetworkComponent.class).get(new FluidResource(f))).orElse(-1L));
+            filtered("patterns", "paper", (n, id) -> BuiltInRegistries.ITEM.getOptional(id)
+                    .map(i -> (long) n.getComponent(AutocraftingNetworkComponent.class)
+                            .getPatternsByOutput(new ItemResource(i)).size()).orElse(-1L));
+            for (var metric : new String[]{"disks", "disk_used", "disk_capacity", "disk_percent"})
+                Metrics.register(PREFIX + metric, "minecraft:item/iron_nugget",
+                        (target, filter) -> disks(target, filter, metric));
+        });
+    }
+
+    private static Network resolve(BlockEntity target) {
+        if (!(target instanceof AbstractNetworkNodeContainerBlockEntity<?> device)
+                || !(target.getLevel() instanceof ServerLevel level) || target.isRemoved()
+                || !level.hasChunkAt(target.getBlockPos())) return null;
+        Network network = null;
+        for (var container : device.getContainerProvider().getContainers()) {
+            if (container.isRemoved() || !(container.getNode() instanceof AbstractNetworkNode node)
+                    || !node.isActive() || node.getNetwork() == null) continue;
+            if (network != null && network != node.getNetwork()) return null;
+            network = node.getNetwork();
+        }
+        if (network == null) return null;
+        if (RefinedStorageApi.INSTANCE.isEnergyRequired()
+                && network.getComponent(EnergyNetworkComponent.class).getStored() <= 0) return null;
+        return network;
+    }
+
+    private void nodes(String name, String icon, Class<? extends AbstractNetworkNode> type) {
+        grid(name, icon, n -> n.getComponent(GraphNetworkComponent.class).getContainers().stream()
+                .filter(c -> type.isInstance(c.getNode()) && type.cast(c.getNode()).isActive()).count());
+    }
+
+    // A drive may contain disks with incompatible units. Require one exact disk item type.
+    private static long disks(BlockEntity target, String filter, String metric) {
+        if (!(target instanceof AbstractDiskDriveBlockEntity drive) || resolve(target) == null) return -1;
+        var id = ResourceLocation.tryParse(filter);
+        if (id == null) return -1;
+        var item = BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+        if (!(item instanceof StorageContainerItem disk)) return -1;
+        var repository = RefinedStorageApi.INSTANCE.getStorageRepository(target.getLevel());
+        var inventory = drive.getDiskInventory();
+        long count = 0, used = 0, capacity = 0;
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            var stack = inventory.getItem(slot);
+            if (!stack.is(item)) continue;
+            count++;
+            if (metric.equals("disks")) continue;
+            var info = disk.getInfo(repository, stack).orElse(null);
+            if (info == null || info.capacity() <= 0 || info.stored() < 0 || info.stored() > info.capacity()
+                    || info.capacity() > Long.MAX_VALUE - capacity) return -1;
+            capacity += info.capacity();
+            used += info.stored();
+        }
+        return switch (metric) {
+            case "disks" -> count;
+            case "disk_used" -> used;
+            case "disk_capacity" -> capacity;
+            default -> TickSamples.percent(used, capacity);
+        };
+    }
+
+    private void grid(String name, String icon, ToLongFunction<Network> read) {
+        Metrics.register(PREFIX + name, "minecraft:item/" + icon, (target, filter) -> {
+            if (!filter.isEmpty()) return -1;
+            var network = resolve(target);
+            if (network == null) return -1;
+            return samples.get(network, target.getLevel().getGameTime(), name, () -> read.applyAsLong(network));
+        });
+    }
+
+    private interface Filtered {
+        long read(Network network, ResourceLocation id);
+    }
+
+    private void filtered(String name, String icon, Filtered read) {
+        Metrics.register(PREFIX + name, "minecraft:item/" + icon, (target, filter) -> {
+            var id = ResourceLocation.tryParse(filter);
+            var network = resolve(target);
+            if (network == null || id == null) return -1;
+            return samples.get(network, target.getLevel().getGameTime(), name + "/" + id, () -> read.read(network, id));
+        });
+    }
+}
