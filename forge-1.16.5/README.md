@@ -14,6 +14,19 @@ The native tasks support team links and the core detection scopes. This target r
 
 ## Stored resources
 
-Use `item_stock` with `minecraft:iron_ingot` or `fluid_stock` with `minecraft:water`. Both require a filter. Match the default untagged variant, including any accessible external storage. The result measures available stock. Transfers can change this total. For a ten-minute reserve set minimum 10000 and duration 12000. Leave the filter empty on all other network tasks.
+Use `item_stock` with `minecraft:iron_ingot` or `fluid_stock` with `minecraft:water`. Both require a filter. Match the default untagged variant, including any accessible external storage. The result measures available stock. Transfers can change this total. For a ten-minute reserve set minimum 10000 and duration 12000.
 
 Link a running controller or an active node. Demand is the network usage reading in FE per tick.
+
+
+## Network infrastructure
+
+Link a powered endpoint. Network readings count active devices. Shared readings use a per-tick cache for the same network and metric. An importer or exporter counts as installed infrastructure even while idle.
+
+- `controller` requires a running network. `importers`, `exporters`, `external`, `wireless` and `crafters` count active nodes of that type.
+- `patterns` accepts an optional output item ID. Leave it blank to count every registered pattern.
+- `disks`, `disk_capacity`, `disk_used` and `disk_percent` require a disk drive as the target and a disk item filter. The drive contributes its own disks. Item and fluid disks use separate item IDs. A negative capacity makes capacity and percentage unavailable.
+
+## Internal craft
+
+Link the crafter holding the pattern. Select `internal_craft` and set the output to `minecraft:stick`. One internal iteration counts once, including intermediate steps. The optional input matches the first actual extracted item. Leave the recipe field blank. The upstream pattern does not preserve a Minecraft recipe ID. External patterns, simulated extractions and storage delivery retries cannot trigger this task.

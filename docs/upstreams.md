@@ -34,3 +34,9 @@ In a real pack, test partial acceptance, failed insertion, simulation, external/
 ## Network identity across versions
 
 The 1.12.2, 1.16.5 and 1.20.1 INetworkNode interfaces expose getNetwork. Each needs its own controller and node lookup. The 26.1.2 source retains NetworkNode.getNetwork and the network split and merge callbacks used by the 1.21.1 architecture. No matching 26.2 release was found. The 26.1.2 GameTest checks network identity on a real creative controller and confirms that removal invalidates it. Other targets need their own network lifecycle checks.
+
+## Legacy internal autocrafting
+
+The Forge 1.12.2 loading plugin targets `CraftingTask.updateCrafting` from 1.6.16. Its hook runs just after removal of a completed iteration, following internal storage extraction, output routing and byproduct insertion. The pattern and resolved ingredients belong to that iteration. The test verifies one insertion against the pinned class, analyzes the transformed method with ASM and verifies that repeated transformation leaves it unchanged. The separate external processing loop is untouched.
+
+Forge 1.16.5 uses `CraftingNode.update` in 1.9.18. A redirect preserves the actual list returned by the performing extraction. The completion callback consumes that list only after the counter advances and before `onSingleDone`. The upstream contract test guards the order of simulation, extraction, output, byproducts, counter advancement and callbacks. Both implementations verify the loaded crafter node against the source network before emitting progress. Neither certifies entire job delivery.

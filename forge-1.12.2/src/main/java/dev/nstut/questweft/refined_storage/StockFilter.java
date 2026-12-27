@@ -6,6 +6,15 @@ final class StockFilter {
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
     private StockFilter() {}
 
+    static int metadata(String filter) {
+        int separator = filter.indexOf('@');
+        if (separator < 0) return 0;
+        String value = filter.substring(separator + 1);
+        if (!value.matches("[0-9]{1,5}")) return -1;
+        int metadata = Integer.parseInt(value);
+        return metadata <= 32767 ? metadata : -1;
+    }
+
     static boolean item(String text) {
         return !"minecraft:air".equals(text) && ID.matcher(text).matches();
     }

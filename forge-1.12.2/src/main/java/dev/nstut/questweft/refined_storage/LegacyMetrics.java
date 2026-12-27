@@ -1,5 +1,7 @@
 package dev.nstut.questweft.refined_storage;
 
+import com.raoulvdberge.refinedstorage.apiimpl.network.node.diskdrive.NetworkNodeDiskDrive;
+import com.raoulvdberge.refinedstorage.api.storage.disk.IStorageDisk;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -25,6 +27,7 @@ public final class LegacyMetrics {
 
     @SubscribeEvent
     public static void register(RegistryEvent.Register<TaskType> event) {
+        dev.nstut.questweft.api.Processing.register(event, ID + ":internal_craft", "minecraft:items/quartz");
         Metrics.register(event, ID + ":item_stock", "minecraft:items/iron_ingot", (tile, filter) -> {
             INetwork net = network(tile);
             if (net == null || !StockFilter.item(filter)) return -1;
@@ -43,13 +46,68 @@ public final class LegacyMetrics {
             FluidStack result = net.getFluidStorageCache().getList().get(query);
             return result == null ? 0L : result.amount;
         }, LegacyMetrics::network);
+        shared(event, "controller", n -> 1);
+        shared(event, "wireless", n -> count(n, "wireless_transmitter"));
+        shared(event, "importers", n -> count(n, "importer"));
+        shared(event, "exporters", n -> count(n, "exporter"));
+        shared(event, "external", n -> count(n, "external_storage"));
+        shared(event, "crafters", n -> count(n, "crafter"));
+        for (String metric : new String[] {"disks", "disk_capacity", "disk_used", "disk_percent"}) {
+            Metrics.register(event, ID + ":" + metric, "minecraft:items/quartz",
+                    (tile, filter) -> disks(tile, filter, metric), tile -> tile);
+        }
+        Metrics.register(event, ID + ":patterns", "minecraft:items/quartz", (tile, filter) -> {
+            INetwork net = network(tile);
+            if (net == null) return -1;
+            if (filter.isEmpty()) return net.getCraftingManager().getPatterns().size();
+            if (!StockFilter.item(filter)) return -1;
+            ResourceLocation id = new ResourceLocation(filter);
+            if (!ForgeRegistries.ITEMS.containsKey(id)) return -1;
+            Item item = ForgeRegistries.ITEMS.getValue(id);
+            return net.getCraftingManager().getPatterns().stream()
+                    .filter(pattern -> pattern.getOutputs().stream().anyMatch(stack -> stack.getItem() == item)).count();
+        }, LegacyMetrics::network);
         shared(event, "online", n -> 1);
-        shared(event, "devices", n -> n.getNodeGraph().all().size());
+        shared(event, "devices", n -> count(n, null));
         shared(event, "power", n -> n.getEnergy().getStored());
         shared(event, "power_capacity", n -> n.getEnergy().getCapacity());
         shared(event, "demand", INetwork::getEnergyUsage);
-        shared(event, "patterns", n -> n.getCraftingManager().getPatterns().size());
         shared(event, "jobs", n -> n.getCraftingManager().getTasks().size());
+    }
+
+    private static long count(INetwork net, String path) {
+        return net.getNodeGraph().all().stream()
+                .filter(node -> node.getNetwork() == net && node.canUpdate())
+                .filter(node -> path == null || path.equals(node.getId())).count();
+    }
+
+    private static long disks(TileEntity tile, String filter, String metric) {
+        if (network(tile) == null || !(tile instanceof INetworkNodeProxy)) return -1;
+        INetworkNode node = ((INetworkNodeProxy<?>)tile).getNode();
+        if (!(node instanceof NetworkNodeDiskDrive)) return -1;
+        NetworkNodeDiskDrive drive = (NetworkNodeDiskDrive)node;
+        int metadata = StockFilter.metadata(filter);
+        if (metadata < 0) return -1;
+        filter = filter.split("@", -1)[0];
+        if (!StockFilter.item(filter)) return -1;
+        ResourceLocation id = new ResourceLocation(filter);
+        if (!ForgeRegistries.ITEMS.containsKey(id)) return -1;
+        Item type = ForgeRegistries.ITEMS.getValue(id);
+        long installed = 0, used = 0, capacity = 0;
+        for (int slot = 0; slot < drive.getDisks().getSlots(); slot++) {
+            ItemStack stack = drive.getDisks().getStackInSlot(slot);
+            if (stack.isEmpty() || stack.getItem() != type || stack.getMetadata() != metadata) continue;
+            IStorageDisk<?> disk = drive.getItemDisks()[slot];
+            if (disk == null) disk = drive.getFluidDisks()[slot];
+            if (disk == null) return -1;
+            installed++;
+            used = TickSamples.add(used, disk.getStored());
+            capacity = TickSamples.add(capacity, disk.getCapacity());
+        }
+        if ("disks".equals(metric)) return installed;
+        if ("disk_capacity".equals(metric)) return capacity;
+        if ("disk_used".equals(metric)) return used;
+        return TickSamples.percent(used, capacity);
     }
 
     private static INetwork network(TileEntity tile) {
@@ -65,10 +123,13 @@ public final class LegacyMetrics {
         return net != null && net.canRun() ? net : null;
     }
 
+    private static final TickSamples<INetwork> SAMPLES = new TickSamples<>();
+
     private static void shared(RegistryEvent.Register<TaskType> event, String name, java.util.function.ToLongFunction<INetwork> probe) {
         Metrics.register(event, ID + ":" + name, "minecraft:items/redstone_dust", (tile, filter) -> {
             INetwork net = network(tile);
-            return filter.isEmpty() && net != null ? probe.applyAsLong(net) : -1;
+            return filter.isEmpty() && net != null
+                    ? SAMPLES.get(net, tile.getWorld().getTotalWorldTime(), name, () -> probe.applyAsLong(net)) : -1;
         }, LegacyMetrics::network);
     }
 }

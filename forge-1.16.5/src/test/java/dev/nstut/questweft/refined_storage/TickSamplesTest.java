@@ -1,0 +1,32 @@
+package dev.nstut.questweft.refined_storage;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+public class TickSamplesTest {
+    @Test public void invalidAndOverflowingTotalsRemainUnavailable() {
+        assertEquals(-1, TickSamples.add(20, -1));
+        assertEquals(-1, TickSamples.add(-1, 20));
+        assertEquals(-1, TickSamples.add(Long.MAX_VALUE, 1));
+        assertEquals(6, TickSamples.add(1, 5));
+    }
+
+    @Test public void utilizationRoundsDownAndHandlesLargeValues() {
+        assertEquals(66, TickSamples.percent(2, 3));
+        assertEquals(99, TickSamples.percent(Long.MAX_VALUE - 1, Long.MAX_VALUE));
+        assertEquals(-1, TickSamples.percent(0, 0));
+        assertEquals(-1, TickSamples.percent(4, 3));
+    }
+
+    @Test public void largeNetworkSharesOneReadPerMetricAndTick() {
+        TickSamples<Object> samples = new TickSamples<>();
+        Object first = new Object(), other = new Object();
+        int[] reads = {0};
+        for (int link = 0; link < 10000; link++) {
+            assertEquals(1, samples.get(first, 10, "devices", () -> ++reads[0]));
+        }
+        assertEquals(2, samples.get(other, 10, "devices", () -> ++reads[0]));
+        assertEquals(3, samples.get(first, 10, "jobs", () -> ++reads[0]));
+        assertEquals(4, samples.get(first, 11, "devices", () -> ++reads[0]));
+    }
+}

@@ -1,0 +1,73 @@
+package dev.nstut.questweft.refined_storage.launch;
+
+import net.minecraft.launchwrapper.IClassTransformer;
+import org.objectweb.asm.*;
+import org.objectweb.asm.tree.*;
+
+/** Patch only the verified upstream method shape. Unknown revisions remain untouched. */
+public final class CraftTransformer implements IClassTransformer, Opcodes {
+    static final String TARGET = "com.raoulvdberge.refinedstorage.apiimpl.autocrafting.task.CraftingTask";
+    static final String HOOK = "dev/nstut/questweft/refined_storage/CraftCredit";
+    private static final String STACK = "Lnet/minecraft/item/ItemStack;";
+
+    @Override public byte[] transform(String name, String mapped, byte[] original) {
+        if (original == null || !TARGET.equals(mapped)) return original;
+        ClassNode owner = new ClassNode();
+        new ClassReader(original).accept(owner, 0);
+        for (MethodNode method : owner.methods) {
+            if (!method.name.equals("updateCrafting")) continue;
+            if (!install(owner, method)) return original;
+            ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+            owner.accept(writer);
+            return writer.toByteArray();
+        }
+        return original;
+    }
+
+    private boolean install(ClassNode owner, MethodNode method) {
+        String root = "com/raoulvdberge/refinedstorage/";
+        String crafting = root + "apiimpl/autocrafting/task/Crafting";
+        String network = "L" + root + "api/network/INetwork;";
+        String pattern = "L" + root + "api/autocrafting/ICraftingPattern;";
+        String list = "Lnet/minecraft/util/NonNullList;";
+        if (owner.fields.stream().noneMatch(f -> "network".equals(f.name) && network.equals(f.desc))) return false;
+        int craft = -1, output = -1;
+        MethodInsnNode done = null;
+        boolean byproducts = false;
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (instruction.getOpcode() == CHECKCAST && crafting.equals(((TypeInsnNode)instruction).desc)
+                    && instruction.getNext().getOpcode() == ASTORE) {
+                if (craft != -1) return false;
+                craft = ((VarInsnNode)instruction.getNext()).var;
+            }
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode)instruction;
+            if (call.owner.equals(HOOK)) return false;
+            if (call.name.equals("getOutput") && call.desc.equals("(" + list + ")" + STACK)
+                    && call.getNext().getOpcode() == ASTORE) {
+                if (craft == -1 || output != -1) return false;
+                output = ((VarInsnNode)call.getNext()).var;
+            }
+            if (call.name.equals("getByproducts") && output != -1) byproducts = true;
+            if (call.owner.equals("java/util/Iterator") && call.name.equals("remove")) {
+                if (!byproducts || done != null) return false;
+                done = call;
+            }
+        }
+        if (done == null) return false;
+        // The task removes this exact iteration only after outputs and byproducts are committed.
+        InsnList after = new InsnList();
+        after.add(new VarInsnNode(ALOAD, 0));
+        after.add(new FieldInsnNode(GETFIELD, owner.name, "network", network));
+        after.add(new VarInsnNode(ALOAD, craft));
+        after.add(new MethodInsnNode(INVOKEVIRTUAL, crafting, "getPattern", "()" + pattern, false));
+        after.add(new VarInsnNode(ALOAD, craft));
+        after.add(new MethodInsnNode(INVOKEVIRTUAL, crafting, "getTook", "()" + list, false));
+        after.add(new VarInsnNode(ALOAD, output));
+        after.add(new VarInsnNode(ALOAD, craft));
+        after.add(new MethodInsnNode(INVOKESTATIC, HOOK, "finish",
+                "(" + network + pattern + list + STACK + "Ljava/lang/Object;)V", false));
+        method.instructions.insert(done, after);
+        return true;
+    }
+}
