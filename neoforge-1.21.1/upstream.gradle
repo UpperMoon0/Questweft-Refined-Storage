@@ -1,9 +1,12 @@
 repositories {
-    maven {
-        url = 'https://api.modrinth.com/maven'
-        content { includeGroup 'maven.modrinth' }
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
     }
 }
 dependencies {
+    testImplementation 'org.ow2.asm:asm-tree:9.8'
+    testRuntimeOnly 'org.slf4j:slf4j-api:2.0.9'
+    compileOnly 'org.apiguardian:apiguardian-api:1.1.2'
     implementation 'maven.modrinth:refined-storage:sHHQkypn'
 }

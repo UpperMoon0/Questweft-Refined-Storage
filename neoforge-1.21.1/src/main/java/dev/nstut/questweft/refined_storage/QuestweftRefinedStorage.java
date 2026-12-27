@@ -59,11 +59,11 @@ public final class QuestweftRefinedStorage {
             nodes("exporters", "hopper", ExporterNetworkNode.class);
             grid("demand", "redstone", Demand::idleDemand);
 
-            filtered("item_stock", "iron_ingot", (n, id) -> BuiltInRegistries.ITEM.getOptional(id)
+            filtered("item_stock", "iron_ingot", (n, id) -> BuiltInRegistries.ITEM.getOptional(id).filter(value -> value != net.minecraft.world.item.Items.AIR)
                     .map(i -> n.getComponent(StorageNetworkComponent.class).get(new ItemResource(i))).orElse(-1L));
-            filtered("fluid_stock", "water_bucket", (n, id) -> BuiltInRegistries.FLUID.getOptional(id)
+            filtered("fluid_stock", "water_bucket", (n, id) -> BuiltInRegistries.FLUID.getOptional(id).filter(value -> value != net.minecraft.world.level.material.Fluids.EMPTY)
                     .map(f -> n.getComponent(StorageNetworkComponent.class).get(new FluidResource(f))).orElse(-1L));
-            filtered("patterns", "paper", (n, id) -> BuiltInRegistries.ITEM.getOptional(id)
+            filtered("patterns", "paper", (n, id) -> BuiltInRegistries.ITEM.getOptional(id).filter(value -> value != net.minecraft.world.item.Items.AIR)
                     .map(i -> (long) n.getComponent(AutocraftingNetworkComponent.class)
                             .getPatternsByOutput(new ItemResource(i)).size()).orElse(-1L));
             for (var metric : new String[]{"disks", "disk_used", "disk_capacity", "disk_percent"})
@@ -75,7 +75,8 @@ public final class QuestweftRefinedStorage {
     private static Network resolve(BlockEntity target) {
         if (!(target instanceof AbstractNetworkNodeContainerBlockEntity<?> device)
                 || !(target.getLevel() instanceof ServerLevel level) || target.isRemoved()
-                || !level.hasChunkAt(target.getBlockPos())) return null;
+                || level.getChunkSource().getChunkNow(target.getBlockPos().getX() >> 4,
+                        target.getBlockPos().getZ() >> 4) == null) return null;
         Network network = null;
         for (var container : device.getContainerProvider().getContainers()) {
             if (container.isRemoved() || !(container.getNode() instanceof AbstractNetworkNode node)
@@ -99,7 +100,7 @@ public final class QuestweftRefinedStorage {
         if (!(target instanceof AbstractDiskDriveBlockEntity drive) || resolve(target) == null) return -1;
         var id = ResourceLocation.tryParse(filter);
         if (id == null) return -1;
-        var item = BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+        var item = BuiltInRegistries.ITEM.getOptional(id).filter(value -> value != net.minecraft.world.item.Items.AIR).orElse(null);
         if (!(item instanceof StorageContainerItem disk)) return -1;
         var repository = RefinedStorageApi.INSTANCE.getStorageRepository(target.getLevel());
         var inventory = drive.getDiskInventory();

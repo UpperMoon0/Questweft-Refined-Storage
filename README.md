@@ -1,5 +1,6 @@
 # Questweft Refined Storage
-\n![Project mark](mark.svg)
+
+![Project mark](mark.svg)
 
 Give a storage network a job in the quest book. Ask teams to keep a reserve of iron, connect external inventories, or keep a disk drive below 80% utilization.
 

@@ -60,3 +60,10 @@ tasks.register('ciEvidence', Sync) {
     into rootProject.layout.buildDirectory
     preserve { include 'reports/**' }
 }
+
+processResources {
+    inputs.property('mod_version', project.version)
+    filesMatching('META-INF/neoforge.mods.toml') {
+        filter { line -> line.replace('${file.jarVersion}', project.version.toString()) }
+    }
+}
