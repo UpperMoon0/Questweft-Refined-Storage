@@ -23,6 +23,10 @@ This matrix tracks reviewed upstream source and binary availability. An upstream
 
 In 2.0.13, InternalTaskPattern.step simulates extraction before consuming ingredients, returning outputs and byproducts, and calling useIteration. The mixin uses the executed ingredient list and resolves the pattern provider through AutocraftingNetworkComponent.getProviderByPattern as AutocrafterBlockEntity.lookupProvider does. InternalCraftContractTest checks ordered extraction, output and iteration calls against the pinned jar.
 
+## NeoForge 1.21.1 acceptance
+
+The combined dedicated-server fixture loaded Questweft and all four integrations. It placed a creative controller and a disk drive, bound the drive to an FTB team and measured at least two devices. Removing the drive cleared the recorded progress. This covers one topology and a single active team.
+
 ## Acceptance still needed
 
-In a real pack, test partial acceptance, failed insertion, simulation, external/manual fulfillment, cancellation, missing input, storage full, stalled output retry, split, merge, replacement, unload, save/restart, duplicate links, team isolation and reset. Bind to an authorized location and instance, reacquire the live network after topology changes, deduplicate by live network for measurements and durable job ID for progress, and invalidate uptime when evidence is lost. No game or build acceptance has been performed by this source audit.
+In a real pack, test partial acceptance, failed insertion, simulation, external/manual fulfillment, cancellation, missing input, storage full, stalled output retry, split, merge, replacement, unload, save/restart, duplicate links, team isolation and reset. Bind to an authorized location and instance, reacquire the live network after topology changes, deduplicate by live network for measurements and durable job ID for progress, and invalidate uptime when evidence is lost.

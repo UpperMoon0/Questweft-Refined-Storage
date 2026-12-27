@@ -68,3 +68,7 @@ Keep a team member online and the target loaded. Check power, the bound block an
 Use Java 21 and `./gradlew :neoforge-1.21.1:build --max-workers=1`. The build resolves a pinned core from NsTut Maven. For local testing, supply a published binary with `-PquestweftMaven=file:///absolute/path/to/repository`. The artifact is `dev.nstut.questweft:questweft_refined_storage-neoforge-1.21.1:0.0.1`. Add probes during common setup, include editor translations, and return -1 for an unavailable reading. Server samples are shared by network, filter and game tick. See the source notes for lifecycle and acceptance cases.
 
 MIT licensed. Upstream mods are separate dependencies.
+
+### What consecutive ticks measure
+
+A streak follows the bound block entity. If its network splits, merges or changes identity while that same endpoint continues to meet the condition, the streak can continue. Losing the endpoint, replacing the block entity or observing a failed condition breaks the streak. Use this duration for service at a location. It cannot certify that the same network remained intact.
