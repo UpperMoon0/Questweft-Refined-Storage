@@ -11,7 +11,8 @@ Each column represents one loader build. See [dependency pins and testing status
 | `power`, `power_capacity`, `demand` | Yes | Yes | Yes | Yes | Yes |
 | `jobs`, `internal_craft` | Yes | Yes | Yes | Yes | Yes |
 | `imported_items`, `exported_items` | Yes | Yes | Yes | Yes | Yes |
-| Total | 22 | 22 | 22 | 22 | 22 |
+| `completed_job` | Yes | Yes | Yes | Yes | Yes |
+| Total | 23 | 23 | 23 | 23 | 23 |
 
 The upstream matrix has no Refined Storage release for 26.2. NeoForge 1.21.1 uses Refined Storage 2.0.13. NeoForge 26.1.2 uses 3.5.0.
 
@@ -24,6 +25,12 @@ Link the controller or an active node for network tasks. Link the drive itself f
 To inspect requests for sticks, set `jobs` to minimum 1 with filter `minecraft:stick`. A single job requesting 64 sticks counts once. A tool request that uses sticks as ingredients contributes zero. The filter matches item type across metadata and component variants. Leaving it blank includes all listed jobs, including fluid requests. A blocked job can qualify. Use `internal_craft` for verified work.
 
 Use `importers` and `exporters` for active device counts. Use `imported_items` and `exported_items` for actual movement. Disk filters distinguish units by requiring one disk item ID. On 1.12.2 use a metadata suffix for disk variants, for example `refinedstorage:storage_disk@0`. Legacy 1.12.2 and 1.16.5 pattern filters may be blank to count all patterns. Set the output item on newer builds.
+
+## Choose a crafting objective
+
+Use `internal_craft` for each committed internal pattern, including intermediate steps. Use `completed_job` for a whole order whose final pattern is internal. Bind the crafter owning the requested pattern. Leave input and recipe empty. The optional output filter selects the requested item. Set the count to 10 for ten separate completed orders.
+
+An order for 64 sticks counts once, even if the network performs many subcrafts. Space for only part of the result delays order credit until the outstanding buffer clears. Cancelling an unfinished order excludes it even if a partial result reached storage. Earlier committed operations still count toward `internal_craft`. External processing cannot be the qualifying final step. Ingredients may come from other systems. Completion certifies the order and buffer drain, without proving a particular destination or the origin of every ingredient.
 
 ## Repeatable order example
 

@@ -28,4 +28,21 @@ public final class CraftCredit {
             return;
         }
     }
+
+    public static void order(boolean drained, com.raoulvdberge.refinedstorage.api.autocrafting.task.ICraftingTask task,
+                             INetwork network) {
+        // update() also returns true when required resources are missing.
+        if (!drained || task.hasMissing() || task.getCompletionPercentage() != 100 || task.getQuantity() <= 0) return;
+        ICraftingPattern pattern = task.getPattern();
+        ItemStack output = task.getRequested().getItem();
+        if (output == null || output.isEmpty() || pattern == null || pattern.isProcessing()
+                || !(pattern.getContainer() instanceof INetworkNode)) return;
+        INetworkNode source = (INetworkNode)pattern.getContainer();
+        if (!source.canUpdate() || source.getNetwork() != network || !(source.getWorld() instanceof WorldServer)) return;
+        WorldServer world = (WorldServer)source.getWorld();
+        if (!world.isBlockLoaded(source.getPos())) return;
+        TileEntity tile = world.getTileEntity(source.getPos());
+        if (!(tile instanceof INetworkNodeProxy) || ((INetworkNodeProxy<?>)tile).getNode() != source) return;
+        Processing.record(tile, "questweft_refined_storage:completed_job", task, null, ItemStack.EMPTY, output);
+    }
 }

@@ -20,3 +20,4 @@ ftbquests.task.questweft_refined_storage.patterns=Refined Storage · Registered 
 ftbquests.task.questweft_refined_storage.internal_craft=Refined Storage · Internal autocrafts
 ftbquests.task.questweft_refined_storage.imported_items=Refined Storage · Items imported (last 20 ticks)
 ftbquests.task.questweft_refined_storage.exported_items=Refined Storage · Items exported (last 20 ticks)
+ftbquests.task.questweft_refined_storage.completed_job=Refined Storage · Completed internal orders

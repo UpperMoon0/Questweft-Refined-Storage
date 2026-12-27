@@ -2,13 +2,15 @@
 
 ## 0.0.1 — Unreleased
 
+- Added `completed_job` on every build. The 26.1.2 GameTest verifies completed and cancelled orders in a placed autocrafter.
+
 - Added gross item traffic objectives for all five targets.
 
 - Added optional requested item filters for listed crafting jobs across all five targets.
 - Added JVM tests for partial delivery, a full destination, retries and task snapshot restoration with Refined Storage 2.0.13 and 3.5.0.
 - Added Forge 1.12.2 and 1.16.5 active network infrastructure, capacity and filtered pattern measurements.
 - Added Forge 1.12.2 and 1.16.5 committed crafting hooks and upstream bytecode checks.
-- Added 22 server-side Refined Storage measurement tasks for Minecraft 1.21.1 on NeoForge.
+- Added 23 server-side Refined Storage measurement tasks for Minecraft 1.21.1 on NeoForge.
 - Added native FTB Quests configuration, localized task names and team-bound conditions through Questweft.
 - Added team linking, detection scopes and shared measurement identity for NeoForge 1.21.1.
 - Added experimental ports for Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 26.1.2. See the version guides for task differences.

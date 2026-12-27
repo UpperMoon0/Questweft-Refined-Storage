@@ -8,7 +8,7 @@ This matrix tracks reviewed upstream source and binary availability. An upstream
 | 1.16.5 | Forge | [v1.9.18](https://github.com/refinedmods/refinedstorage/tree/ce027b13c7c143368c325d37a60fcfd592c51166) · [ubJGKwUA](https://modrinth.com/mod/refined-storage/version/ubJGKwUA) | [Experimental adapter](../forge-1.16.5/README.md), native editor processing fields round-tripped, machine checks pending |
 | 1.20.1 | Forge | [v1.12.4](https://github.com/refinedmods/refinedstorage/tree/8ed764669911a5e40c15075bb430d10e4eec483d) · [ZITLFjjf](https://modrinth.com/mod/refined-storage/version/ZITLFjjf) | [Forge target](../forge-1.20.1/README.md), Gradle build, unit tests and two-network GameTest passed |
 | 1.21.1 | NeoForge | [v2.0.13](https://github.com/refinedmods/refinedstorage2/tree/11914804f5de09267891fab43c9680428940b87b) · [sHHQkypn](https://modrinth.com/mod/refined-storage/version/sHHQkypn) | Network lifecycle tested, crafting acceptance pending |
-| 26.1.2 | NeoForge | [v3.5.0](https://github.com/refinedmods/refinedstorage2/tree/6332d219ad9d68bfe8317058fe975f8bc85606c9) · [l1fy4PmE](https://modrinth.com/mod/refined-storage/version/l1fy4PmE) | [NeoForge target](../neoforge-26.1.2/README.md), 18 JVM tests and controller GameTest passed |
+| 26.1.2 | NeoForge | [v3.5.0](https://github.com/refinedmods/refinedstorage2/tree/6332d219ad9d68bfe8317058fe975f8bc85606c9) · [l1fy4PmE](https://modrinth.com/mod/refined-storage/version/l1fy4PmE) | [NeoForge target](../neoforge-26.1.2/README.md), 21 JVM tests and controller GameTest passed |
 | 26.2 | NeoForge | No matching Modrinth release. Upstream main points at v3.5.0 for 26.1.2. A Modrinth 26.2 search returned only an addon. | No build |
 
 ## Refined Storage source notes
@@ -60,3 +60,11 @@ Refined Storage 2.0.13 and 3.5.0 use `ImporterTransferStrategyImpl` with `Transf
 Pinned bytecode tests verify each redirect and the 1.12.2 transformer. The two NeoForge targets also exercise upstream transfer fallback with simulated acceptance of 32 and real acceptance of 7. The [26.1.2 GameTest](../neoforge-26.1.2/README.md#verification) checks the installed hooks and device removal on a live controller with test-attached nodes. Other targets require separate gameplay checks. The importer targets the five-argument private overload by full descriptor because the strategy also declares three other methods named transfer.
 
 A two-stage task test pauses after a nested pattern makes two plates, persists the task snapshot and resumes the frame pattern. The pending request still identifies the frame. Both completed patterns remain visible in the final snapshot, with exactly one frame delivered.
+
+## Completed order evidence
+
+On Forge 1.12.2, `CraftingTask.update` can return true on missing ingredients. The transformer requires a non-missing request and full progress in addition to the terminal return. On 1.16.5 and 1.20.1, the v6 task increments `currentStep` in `onSingleDone` and stores it alongside `totalSteps`. Credit requires equal positive counters and a successful return after the item and fluid buffers drain. Cancellation uses a separate removal path. Only the currently loaded root-pattern container on that network may receive the event.
+
+For Refined Storage 2.0.13 and 3.5.0, `TaskImpl.step` can reach COMPLETED after cancellation. A restored completed task returns false. The hook checks the transition and the persisted cancellation flag, empty pending stages and buffers, and a finished internal root pattern producing the requested resource. The upstream snapshot retains completed internal stages only. This proves the final stage, while external intermediate stages may have participated. The task owner must still be an active autocrafter. A missing or relay-only owner receives no credit.
+
+The tests exercise real tasks through partial delivery, repeated blocked ticks, cancellation, snapshot restoration and a two-stage craft. The 26.1.2 acceptance server runs a placed autocrafter with one cancelled order and one successful internal order. It verifies the resulting inventory and event receipt before team attribution. Live Forge task completion still needs gameplay validation.

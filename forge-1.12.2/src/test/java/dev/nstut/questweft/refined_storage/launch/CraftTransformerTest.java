@@ -23,6 +23,15 @@ public class CraftTransformerTest {
             new ClassReader(patched).accept(owner, 0);
             int reports = 0;
             for (MethodNode method : owner.methods) {
+                if (method.name.equals("update")) {
+                    int orders = 0;
+                    for (AbstractInsnNode insn : method.instructions.toArray()) {
+                        if (insn instanceof MethodInsnNode && ((MethodInsnNode)insn).name.equals("order")) orders++;
+                    }
+                    assertEquals(3, orders);
+                    new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier())
+                            .analyze(owner.name, method);
+                }
                 if (!method.name.equals("updateCrafting")) continue;
                 for (AbstractInsnNode instruction : method.instructions.toArray()) {
                     if (!(instruction instanceof MethodInsnNode)) continue;

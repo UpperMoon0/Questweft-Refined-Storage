@@ -32,6 +32,7 @@ public final class LegacyMetrics {
 
     private static void register() {
         dev.nstut.questweft.api.Processing.register(ID + ":internal_craft", "minecraft:item/quartz");
+        dev.nstut.questweft.api.Processing.register(ID + ":completed_job", "minecraft:item/quartz");
         Metrics.register(ID + ":item_stock", "minecraft:item/iron_ingot", (tile, filter) -> {
             INetwork net = network(tile);
             if (net == null || !StockFilter.item(filter)) return -1;

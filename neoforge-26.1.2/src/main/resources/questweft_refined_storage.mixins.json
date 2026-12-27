@@ -8,6 +8,7 @@
     "ProviderAccess",
     "InternalCraft",
     "ImportTraffic",
-    "ExportTraffic"
+    "ExportTraffic",
+    "OrderCompletion"
   ]
 }

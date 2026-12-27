@@ -183,10 +183,56 @@ class CraftingLifecycleTest {
         var listed = List.of(resumed.getStatus());
         assertEquals(0, JobRequests.count(listed, Material.PLATE, status -> status.info().resource()));
         assertEquals(1, JobRequests.count(listed, Material.FRAME, status -> status.info().resource()));
-        for (int tick = 0; tick < 10 && resumed.getState() != TaskState.COMPLETED; tick++) step(resumed);
+        int credits = 0;
+        for (int tick = 0; tick < 10; tick++) if (finish(resumed)) credits++;
+        assertEquals(1, credits);
         assertEquals(TaskState.COMPLETED, resumed.getState());
         assertEquals(2, resumed.createSnapshot().completedPatterns().size());
         assertEquals(0, storage.get(Material.PLATE));
         assertEquals(1, storage.get(Material.FRAME));
+    }
+
+    private boolean finish(TaskImpl task) {
+        boolean changed = task.step(storage, pattern -> List.of(), StepBehavior.DEFAULT, TaskListener.EMPTY);
+        return CompletedOrder.committed(task, changed);
+    }
+
+    @Test void onlyFinalDeliveryEarnsOrderCreditAfterSnapshotRestore() {
+        TaskImpl task = startLimitedCraft();
+        assertFalse(finish(task));
+        for (int tick = 0; tick < 100; tick++) assertFalse(finish(task));
+        TaskImpl restored = new TaskImpl(task.createSnapshot());
+        assertFalse(finish(restored));
+        storage.addSource(new StorageImpl());
+        assertTrue(finish(restored));
+        assertFalse(finish(restored));
+        assertFalse(finish(new TaskImpl(restored.createSnapshot())));
+        assertEquals(2, storage.get(Material.PLATE));
+    }
+
+    @Test void cancellationAfterPartialDeliveryCannotEarnOrderCreditOnReturn() {
+        TaskImpl task = startLimitedCraft();
+        assertFalse(finish(task));
+        assertEquals(1, storage.get(Material.PLATE));
+        task.cancel();
+        TaskImpl restored = new TaskImpl(task.createSnapshot());
+        storage.addSource(new StorageImpl());
+        assertFalse(finish(restored));
+        assertEquals(TaskState.COMPLETED, restored.getState());
+        assertEquals(2, storage.get(Material.PLATE));
+        assertTrue(restored.createSnapshot().cancelled());
+    }
+
+    @Test void nestedCompletionAloneCannotCertifyTheRequestedProduct() {
+        storage.addSource(new StorageImpl());
+        storage.insert(Material.BLANK, 1, Action.EXECUTE, Actor.EMPTY);
+        Pattern press = new Pattern(UUID.randomUUID(), PatternLayout.internal(
+                List.of(new Ingredient(1, List.of(Material.BLANK))),
+                List.of(new ResourceAmount(Material.PLATE, 2)), List.of()));
+        var nested = new TaskPlan.PatternPlan(false, 1, Map.of(0, Map.of(Material.BLANK, 1L)));
+        TaskImpl task = new TaskImpl(new TaskPlan(Material.PLATE, 2, press, Map.of(press, nested),
+                List.of(new ResourceAmount(Material.BLANK, 1))), Actor.EMPTY, false);
+        for (int i = 0; i < 5; i++) assertFalse(finish(task));
+        assertEquals(TaskState.COMPLETED, task.getState());
     }
 }

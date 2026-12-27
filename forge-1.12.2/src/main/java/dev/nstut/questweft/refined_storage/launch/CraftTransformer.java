@@ -20,7 +20,7 @@ public final class CraftTransformer implements IClassTransformer, Opcodes {
         new ClassReader(original).accept(owner, 0);
         for (MethodNode method : owner.methods) {
             if (!method.name.equals("updateCrafting")) continue;
-            if (!install(owner, method)) return original;
+            if (!install(owner, method) || !installOrder(owner)) return original;
             ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
             owner.accept(writer);
             return writer.toByteArray();
@@ -103,5 +103,28 @@ public final class CraftTransformer implements IClassTransformer, Opcodes {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         owner.accept(writer);
         return writer.toByteArray();
+    }
+
+    private static boolean installOrder(ClassNode owner) {
+        String api = "com/raoulvdberge/refinedstorage/api/";
+        String network = "L" + api + "network/INetwork;";
+        for (MethodNode method : owner.methods) {
+            if (!method.name.equals("update") || !method.desc.equals("()Z")) continue;
+            int returns = 0;
+            for (AbstractInsnNode insn : method.instructions.toArray()) {
+                if (insn.getOpcode() != IRETURN) continue;
+                InsnList report = new InsnList();
+                report.add(new InsnNode(DUP));
+                report.add(new VarInsnNode(ALOAD, 0));
+                report.add(new VarInsnNode(ALOAD, 0));
+                report.add(new FieldInsnNode(GETFIELD, owner.name, "network", network));
+                report.add(new MethodInsnNode(INVOKESTATIC, HOOK, "order",
+                        "(ZL" + api + "autocrafting/task/ICraftingTask;" + network + ")V", false));
+                method.instructions.insertBefore(insn, report);
+                returns++;
+            }
+            return returns == 3;
+        }
+        return false;
     }
 }

@@ -52,6 +52,7 @@ Use the namespace `questweft_refined_storage`. Item stock and patterns require a
 
 | Task ID | Measurement |
 |---|---|
+| `completed_job` | Completed internal orders |
 | `internal_craft` | Committed internal autocrafting operations |
 | `online` | Storage network online |
 | `controller` | Active controllers |
@@ -83,7 +84,13 @@ Percentages round down. Zero capacity has no utilization. Network stock includes
 
 Bind the autocrafter holding the pattern. In **Internal autocrafts**, enter an output such as `minecraft:stick` and an operation count. The input field matches the first consumed item in pattern order. Empty input and output fields accept any item. Leave the recipe field blank because the network stores a pattern layout without the original Minecraft recipe ID.
 
-Each internal pattern iteration that commits its items qualifies once, including intermediate products in a larger job. A batch of four sticks counts once. This condition excludes imports, external processing patterns, returned buffers, and manual crafting. Delivery and whole-job success are separate concepts. Testing in a live game remains pending.
+Each internal pattern iteration that commits its items qualifies once, including intermediate products in a larger job. A batch of four sticks counts once. This condition excludes imports, external processing patterns, returned buffers, and manual crafting. Delivery and whole-job success are separate concepts.
+
+## Choose a crafting objective
+
+Use `internal_craft` for each committed internal pattern, including intermediate steps. Use `completed_job` for a whole order whose final pattern is internal. Bind the crafter owning the requested pattern. Leave input and recipe empty. The optional output filter selects the requested item. Set the count to 10 for ten separate completed orders.
+
+An order for 64 sticks counts once, even if the network performs many subcrafts. Space for only part of the result delays order credit until the outstanding buffer clears. Cancelling an unfinished order excludes it even if a partial result reached storage. Earlier committed operations still count toward `internal_craft`. External processing cannot be the qualifying final step. Ingredients may come from other systems. Completion certifies the order and buffer drain, without proving a particular destination or the origin of every ingredient.
 
 ## Troubleshooting
 

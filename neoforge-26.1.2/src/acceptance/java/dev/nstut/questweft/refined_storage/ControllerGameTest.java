@@ -12,6 +12,14 @@ import com.refinedmods.refinedstorage.api.core.Action;
 import com.refinedmods.refinedstorage.api.resource.filter.Filter;
 import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
 import net.minecraft.world.item.Items;
+import com.refinedmods.refinedstorage.api.autocrafting.*;
+import com.refinedmods.refinedstorage.api.autocrafting.task.*;
+import com.refinedmods.refinedstorage.api.resource.ResourceAmount;
+import com.refinedmods.refinedstorage.api.network.impl.node.patternprovider.PatternProviderNetworkNode;
+import com.refinedmods.refinedstorage.common.autocrafting.autocrafter.AutocrafterBlockEntity;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.gametest.framework.*;
 import dev.nstut.questweft.api.Metrics;
 import net.minecraft.resources.Identifier;
@@ -49,6 +57,8 @@ public class ControllerGameTest {
         }
         var controller = BuiltInRegistries.BLOCK.getValue(Identifier.parse("refinedstorage:creative_controller"));
         test.setBlock(BlockPos.ZERO, controller);
+        var crafterPos = BlockPos.ZERO.above();
+        test.setBlock(crafterPos, BuiltInRegistries.BLOCK.getValue(Identifier.parse("refinedstorage:autocrafter")));
         var level = test.getLevel();
         var entity = level.getBlockEntity(test.absolutePos(BlockPos.ZERO));
         test.assertTrue(entity != null, "No creative controller");
@@ -90,10 +100,35 @@ public class ControllerGameTest {
                 network.removeContainer(input);
                 network.removeContainer(output);
                 test.assertTrue(Traffic.read(network, true) == 0, "Removed importer retained traffic");
-                test.setBlock(BlockPos.ZERO, Blocks.AIR);
-                test.assertTrue(Metrics.identity(metric, entity) == null, "Removed controller remained online");
-                test.succeed();
-                com.mojang.logging.LogUtils.getLogger().info("Questweft Refined Storage controller acceptance passed");
+                var machine = (AutocrafterBlockEntity)level.getBlockEntity(test.absolutePos(crafterPos));
+                var provider = machine.getContainerProvider().getContainers().stream()
+                        .map(c -> c.getNode()).filter(PatternProviderNetworkNode.class::isInstance)
+                        .map(PatternProviderNetworkNode.class::cast).findFirst().orElseThrow();
+                test.assertTrue(provider.isActive() && provider.getNetwork() == network, "Autocrafter not connected");
+                var nugget = new ItemResource(Items.IRON_NUGGET);
+                var pattern = new Pattern(UUID.randomUUID(), PatternLayout.internal(
+                        List.of(new Ingredient(1, List.of(key))),
+                        List.of(new ResourceAmount(nugget, 9)), List.of()));
+                provider.tryUpdatePattern(0, pattern);
+                var patternPlan = new TaskPlan.PatternPlan(true, 1, Map.of(0, Map.of(key, 1L)));
+                var plan = new TaskPlan(nugget, 9, pattern, Map.of(pattern, patternPlan),
+                        List.of(new ResourceAmount(key, 1)));
+                TaskImpl cancelled = new TaskImpl(plan, Actor.EMPTY, true);
+                TaskImpl accepted = new TaskImpl(plan, Actor.EMPTY, false);
+                provider.addTask(cancelled);
+                provider.cancelTask(cancelled.getId());
+                provider.addTask(accepted);
+                test.runAfterDelay(25, () -> {
+                    test.assertTrue(accepted.getState() == TaskState.COMPLETED, "Order incomplete");
+                    test.assertTrue(storage.get(nugget) == 9 && storage.get(key) == 24, "Wrong final inventory");
+                    test.assertTrue(((OrderReceipt)accepted).questweft$reportedOrder(), "Missing order event");
+                    test.assertTrue(!((OrderReceipt)cancelled).questweft$reportedOrder(), "Cancelled order reported");
+                    test.setBlock(crafterPos, Blocks.AIR);
+                    test.setBlock(BlockPos.ZERO, Blocks.AIR);
+                    test.assertTrue(Metrics.identity(metric, entity) == null, "Removed controller remained online");
+                    test.succeed();
+                    com.mojang.logging.LogUtils.getLogger().info("Questweft Refined Storage controller acceptance passed");
+                });
             });
         });
     }

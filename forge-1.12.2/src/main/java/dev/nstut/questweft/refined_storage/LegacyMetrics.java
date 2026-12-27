@@ -28,6 +28,7 @@ public final class LegacyMetrics {
     @SubscribeEvent
     public static void register(RegistryEvent.Register<TaskType> event) {
         dev.nstut.questweft.api.Processing.register(event, ID + ":internal_craft", "minecraft:items/quartz");
+        dev.nstut.questweft.api.Processing.register(event, ID + ":completed_job", "minecraft:items/quartz");
         Metrics.register(event, ID + ":item_stock", "minecraft:items/iron_ingot", (tile, filter) -> {
             INetwork net = network(tile);
             if (net == null || !StockFilter.item(filter)) return -1;

@@ -43,6 +43,7 @@ public final class QuestweftRefinedStorage {
     private void setup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             Processing.register(PREFIX + "internal_craft", "minecraft:item/redstone");
+            Processing.register(PREFIX + "completed_job", "minecraft:item/redstone");
             grid("imported_items", "hopper", n -> Traffic.read(n, true));
             grid("exported_items", "hopper", n -> Traffic.read(n, false));
             grid("online", "redstone", n -> 1);
