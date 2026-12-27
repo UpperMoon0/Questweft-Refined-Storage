@@ -40,3 +40,9 @@ The 1.12.2, 1.16.5 and 1.20.1 INetworkNode interfaces expose getNetwork. Each ne
 The Forge 1.12.2 loading plugin targets `CraftingTask.updateCrafting` from 1.6.16. Its hook runs just after removal of a completed iteration, following internal storage extraction, output routing and byproduct insertion. The pattern and resolved ingredients belong to that iteration. The test verifies one insertion against the pinned class, analyzes the transformed method with ASM and verifies that repeated transformation leaves it unchanged. The separate external processing loop is untouched.
 
 Forge 1.16.5 uses `CraftingNode.update` in 1.9.18. A redirect preserves the actual list returned by the performing extraction. The completion callback consumes that list only after the counter advances and before `onSingleDone`. The upstream contract test guards the order of simulation, extraction, output, byproducts, counter advancement and callbacks. Both implementations verify the loaded crafter node against the source network before emitting progress. Neither certifies entire job delivery.
+
+## Refined Storage 2 lifecycle checks
+
+The 1.21.1 and 26.1.2 tests instantiate the pinned Refined Storage `TaskImpl`, `RootStorageImpl` and `LimitedStorageImpl`. A one-slot destination accepts one of two crafted products. One hundred retries leave a single committed pattern and a single pending item. Restoring the upstream task snapshot and expanding storage returns just the pending item. Other cases exercise a completely full destination, manual stock, cancellation before crafting and restoration after cancellation.
+
+These tests exercise the actual upstream task state machine in the JVM. They do not cover world serialization, the live block entity hook or team synchronization.

@@ -9,6 +9,8 @@ import com.refinedmods.refinedstorage.api.resource.ResourceAmount;
 import com.refinedmods.refinedstorage.api.resource.ResourceKey;
 import com.refinedmods.refinedstorage.api.storage.Actor;
 import com.refinedmods.refinedstorage.api.storage.StorageImpl;
+import com.refinedmods.refinedstorage.api.storage.Storage;
+import com.refinedmods.refinedstorage.api.storage.limited.LimitedStorageImpl;
 import com.refinedmods.refinedstorage.api.storage.root.RootStorageImpl;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +26,11 @@ class CraftingLifecycleTest {
     private final RootStorageImpl storage = new RootStorageImpl();
 
     private TaskImpl prepare() {
-        storage.addSource(new StorageImpl());
+        return prepare(new StorageImpl());
+    }
+
+    private TaskImpl prepare(Storage source) {
+        storage.addSource(source);
         var pattern = new Pattern(UUID.randomUUID(), PatternLayout.internal(
                 List.of(new Ingredient(1, List.of(Material.BLANK))),
                 List.of(new ResourceAmount(Material.PLATE, 2)), List.of()));
@@ -64,5 +70,73 @@ class CraftingLifecycleTest {
         assertEquals(102, storage.get(Material.PLATE));
         step(task);
         assertEquals(102, storage.get(Material.PLATE));
+    }
+
+    private TaskImpl startLimitedCraft() {
+        var task = prepare(new LimitedStorageImpl(1));
+        assertEquals(1, storage.insert(Material.BLANK, 1, Action.EXECUTE, Actor.EMPTY));
+        step(task);
+        assertEquals(TaskState.RUNNING, task.getState());
+        assertEquals(0, storage.get(Material.BLANK));
+        return task;
+    }
+
+    @Test void partialDeliveryRetriesNeverRepeatAnIteration() {
+        var task = startLimitedCraft();
+        step(task);
+        assertEquals(TaskState.RETURNING_INTERNAL_STORAGE, task.getState());
+        assertEquals(1, storage.get(Material.PLATE));
+        assertEquals(1, task.createSnapshot().internalStorage().get(Material.PLATE));
+        for (int i = 0; i < 100; i++) step(task);
+        var snapshot = task.createSnapshot();
+        assertEquals(1, snapshot.completedPatterns().size());
+        assertTrue(snapshot.patterns().isEmpty());
+        assertEquals(1, snapshot.internalStorage().get(Material.PLATE));
+        assertEquals(1, storage.get(Material.PLATE));
+        storage.addSource(new StorageImpl());
+        step(task);
+        step(task);
+        assertEquals(TaskState.COMPLETED, task.getState());
+        assertEquals(2, storage.get(Material.PLATE));
+    }
+
+    @Test void fullDestinationAfterExtractionDefersAllOutputs() {
+        var task = startLimitedCraft();
+        assertEquals(1, storage.insert(Material.BLANK, 1, Action.EXECUTE, Actor.EMPTY));
+        step(task);
+        assertEquals(TaskState.RETURNING_INTERNAL_STORAGE, task.getState());
+        assertEquals(0, storage.get(Material.PLATE));
+        assertEquals(2, task.createSnapshot().internalStorage().get(Material.PLATE));
+        assertEquals(1, task.createSnapshot().completedPatterns().size());
+        assertEquals(1, storage.get(Material.BLANK));
+    }
+
+    @Test void restoredSnapshotReturnsOnlyTheOutstandingAmount() {
+        var task = startLimitedCraft();
+        step(task);
+        var restored = new TaskImpl(task.createSnapshot());
+        assertEquals(task.getId(), restored.getId());
+        assertEquals(TaskState.RETURNING_INTERNAL_STORAGE, restored.getState());
+        step(restored);
+        assertEquals(1, storage.get(Material.PLATE));
+        storage.addSource(new StorageImpl());
+        step(restored);
+        assertEquals(2, storage.get(Material.PLATE));
+        assertEquals(TaskState.COMPLETED, restored.getState());
+        assertEquals(1, restored.createSnapshot().completedPatterns().size());
+        assertTrue(restored.createSnapshot().internalStorage().isEmpty());
+    }
+
+    @Test void cancellationSurvivesRestoreWithoutManufacturingAnOutput() {
+        var task = startLimitedCraft();
+        task.cancel();
+        var restored = new TaskImpl(task.createSnapshot());
+        step(restored);
+        assertEquals(TaskState.COMPLETED, restored.getState());
+        assertTrue(restored.createSnapshot().cancelled());
+        assertTrue(restored.createSnapshot().completedPatterns().isEmpty());
+        assertFalse(restored.shouldNotify());
+        assertEquals(1, storage.get(Material.BLANK));
+        assertEquals(0, storage.get(Material.PLATE));
     }
 }
