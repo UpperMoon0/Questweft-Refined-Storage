@@ -6,7 +6,7 @@ This matrix tracks reviewed upstream source and binary availability. An upstream
 |---|---|---|---|
 | 1.12.2 | Forge | [v1.6.16](https://github.com/refinedmods/refinedstorage/tree/2ed9fc1f7b95ad2e5d2b59eb76cc4576c2c035e6) · [wEzhu0F6](https://modrinth.com/mod/refined-storage/version/wEzhu0F6) | [Experimental adapter](../forge-1.12.2/README.md), game checks pending |
 | 1.16.5 | Forge | [v1.9.18](https://github.com/refinedmods/refinedstorage/tree/ce027b13c7c143368c325d37a60fcfd592c51166) · [ubJGKwUA](https://modrinth.com/mod/refined-storage/version/ubJGKwUA) | [Experimental adapter](../forge-1.16.5/README.md), native editor processing fields round-tripped, machine checks pending |
-| 1.20.1 | Forge | [v1.12.4](https://github.com/refinedmods/refinedstorage/tree/8ed764669911a5e40c15075bb430d10e4eec483d) · [ZITLFjjf](https://modrinth.com/mod/refined-storage/version/ZITLFjjf) | [Forge target](../forge-1.20.1/README.md), Gradle build, unit tests and two-network GameTest passed |
+| 1.20.1 | Forge | [v1.12.4](https://github.com/refinedmods/refinedstorage/tree/8ed764669911a5e40c15075bb430d10e4eec483d) · [ZITLFjjf](https://modrinth.com/mod/refined-storage/version/ZITLFjjf) | [Forge target](../forge-1.20.1/README.md), Gradle build, unit tests, two-network and multistage crafting GameTests passed |
 | 1.21.1 | NeoForge | [v2.0.13](https://github.com/refinedmods/refinedstorage2/tree/11914804f5de09267891fab43c9680428940b87b) · [sHHQkypn](https://modrinth.com/mod/refined-storage/version/sHHQkypn) | Network lifecycle, transfers and multistage crafting GameTests passed |
 | 26.1.2 | NeoForge | [v3.5.0](https://github.com/refinedmods/refinedstorage2/tree/6332d219ad9d68bfe8317058fe975f8bc85606c9) · [l1fy4PmE](https://modrinth.com/mod/refined-storage/version/l1fy4PmE) | [NeoForge target](../neoforge-26.1.2/README.md), 21 JVM tests and controller GameTest passed |
 
@@ -91,3 +91,5 @@ The test links the autocrafter to a server-side FTB team. It supplies internal p
 | Unrelated team progress | 0 |
 
 The fixture verifies the upstream executor, hook and task progress. It bypasses pattern encoding, the planner, player interaction and physical transfer faces. A pair of real clients is needed for a separate synchronization check.
+
+The [Forge 1.20.1 fixture](../forge-1.20.1/README.md#multistage-crafting-test) also passed. It places a creative controller, a crafter and a 1K storage block. It uses encoded patterns and `ICraftingManager.request` so the actual Refined Storage planner selects the stages. A manual deposit and withdrawal earned zero credit. One block yielded 81 nuggets, nine final operations and one completed order, with zero intermediate orders or rival team progress. The Forge fixture does not test the importer and exporter strategies or cancellation.
