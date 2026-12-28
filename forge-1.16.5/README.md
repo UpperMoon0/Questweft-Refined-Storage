@@ -38,3 +38,5 @@ From this directory run `../gradlew -PfactoryTest -PquestweftMaven="file://$HOME
 The fixture links an active crafter to a test team. The crafter has two patterns converting an iron block to nine ingots and each ingot to nine nuggets. A creative controller and 1K storage block complete the network. The manager receives an 81-nugget order. After partial production, it cancels that order. The fixture submits a fresh order when cancellation has finished.
 
 The completed order count must remain zero after cancellation, then reach one after the retry. The operation count keeps the committed work before cancellation and adds nine new operations on retry. The intermediate ingots must leave the ingot order counter at zero. Use `internal_craft` for machine work or `completed_job` for finished orders.
+
+See [physical transfer acceptance](../docs/upstreams.md#physical-transfer-acceptance) for the barrel setup, retry counts and remaining validation scope.

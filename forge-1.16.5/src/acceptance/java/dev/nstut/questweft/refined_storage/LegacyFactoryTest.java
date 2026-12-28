@@ -144,6 +144,7 @@ public final class LegacyFactoryTest {
             BlockPos base = pos.south(3);
             block(level, base.west(), "refinedstorage:1k_storage_block");
             block(level, base, "refinedstorage:creative_controller");
+            placeRsFaces(level, base);
             crafter = (CrafterTile) block(level, base.east(), "refinedstorage:crafter");
             crafter.getNode().getPatternInventory().setStackInSlot(0, pattern(Items.IRON_BLOCK));
             crafter.getNode().getPatternInventory().setStackInSlot(1, pattern(Items.IRON_INGOT));
@@ -154,6 +155,7 @@ public final class LegacyFactoryTest {
             work = task("questweft_refined_storage:internal_craft", "iron_nugget");
             file.refreshIDMap();
         }
+        checkRsFaces(level);
         if (tick == 80) {
             com.refinedmods.refinedstorage.api.network.INetwork network =
                     crafter.getNode().getNetwork();
@@ -197,9 +199,81 @@ public final class LegacyFactoryTest {
                             && rs.getProgress(job) == 1
                             && rs.getProgress(intermediate) == 0,
                     "RS counts");
-            check(unbound.getProgress(work) == 0 && unbound.getProgress(job) == 0, "Other team credited");
+            check(
+                    unbound.getProgress(work) == 0 && unbound.getProgress(job) == 0,
+                    "Other team credited");
             System.out.println("QUESTWEFT_REFINED_STORAGE_16_OK");
             passed = true;
+        }
+    }
+
+    static com.refinedmods.refinedstorage.tile.ImporterTile ingest;
+    static com.refinedmods.refinedstorage.tile.ExporterTile eject;
+    static net.minecraft.inventory.IInventory inputBarrel, outputBarrel;
+
+    static void placeRsFaces(ServerWorld level, BlockPos center) {
+        for (String id : java.util.Arrays.asList("importer", "exporter")) {
+            BlockPos pos = id.equals("importer") ? center.north() : center.south();
+            block(level, pos.above(), "minecraft:barrel");
+            level.setBlockAndUpdate(
+                    pos,
+                    Registry.BLOCK
+                            .get(new ResourceLocation("refinedstorage:" + id))
+                            .defaultBlockState()
+                            .setValue(
+                                    com.refinedmods.refinedstorage.block.BlockDirection.ANY
+                                            .getProperty(),
+                                    net.minecraft.util.Direction.UP));
+        }
+        ingest =
+                (com.refinedmods.refinedstorage.tile.ImporterTile)
+                        level.getBlockEntity(center.north());
+        eject =
+                (com.refinedmods.refinedstorage.tile.ExporterTile)
+                        level.getBlockEntity(center.south());
+        inputBarrel =
+                (net.minecraft.inventory.IInventory) level.getBlockEntity(center.north().above());
+        outputBarrel =
+                (net.minecraft.inventory.IInventory) level.getBlockEntity(center.south().above());
+        eject.getNode().getItemFilters().setStackInSlot(0, new ItemStack(Items.DIAMOND));
+    }
+
+    static void checkRsFaces(ServerWorld level) throws Exception {
+        if (tick == 200) {
+            check(ingest.getNode().isActive() && eject.getNode().isActive(), "Inactive RS faces");
+            for (int slot = 0; slot < outputBarrel.getContainerSize(); slot++)
+                outputBarrel.setItem(slot, new ItemStack(Items.STONE, 64));
+            inputBarrel.setItem(0, new ItemStack(Items.DIAMOND, 2));
+            for (int j = 0; j < 128; j++) ingest.getNode().update();
+            check(inputBarrel.isEmpty(), "RS import");
+            Runnable send =
+                    () -> {
+                        for (int j = 0; j < 64; j++) eject.getNode().update();
+                    };
+            send.run();
+            outputBarrel.setItem(0, new ItemStack(Items.DIAMOND, 63));
+            send.run();
+            check(outputBarrel.getItem(0).getCount() == 64, "RS partial");
+            outputBarrel.setItem(0, ItemStack.EMPTY);
+            send.run();
+            check(outputBarrel.getItem(0).getCount() == 1, "RS retry");
+            inputBarrel.setItem(0, outputBarrel.removeItem(0, 1));
+            for (int j = 0; j < 128; j++) ingest.getNode().update();
+            send.run();
+            check(outputBarrel.getItem(0).getCount() == 1, "RS circulation");
+        }
+        if (tick == 202 || tick == 205) {
+            long expected = tick == 202 ? 3 : 0;
+            com.refinedmods.refinedstorage.api.network.INetwork network =
+                    crafter.getNode().getNetwork();
+            check(
+                    Traffic.read(network, true) == expected
+                            && Traffic.read(network, false) == expected,
+                    "RS traffic " + tick);
+            if (tick == 202) {
+                level.removeBlock(ingest.getBlockPos(), false);
+                level.removeBlock(eject.getBlockPos(), false);
+            } else System.out.println("QUESTWEFT_RS_FACE_16_OK");
         }
     }
 }
