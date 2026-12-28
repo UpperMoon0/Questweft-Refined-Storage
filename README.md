@@ -107,3 +107,5 @@ MIT licensed. Upstream mods are separate dependencies.
 ### What consecutive ticks measure
 
 A local reading follows the bound device. For a shared measurement the adapter supplies a network identity. A missing reading or changed measured source breaks continuity. A split or merge can retain that identity, so meeting a duration cannot certify unchanged topology. The default grace period is zero. A positive grace period pauses the timer during brief observed threshold misses. Those ticks earn no progress.
+
+See the [per-version acceptance record](docs/acceptance.md) for reproducible physical transfer checks and outstanding pack scenarios.
