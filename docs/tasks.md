@@ -14,7 +14,7 @@ Each column represents one loader build. See [dependency pins and testing status
 | `completed_job` | Yes | Yes | Yes | Yes | Yes |
 | Total | 23 | 23 | 23 | 23 | 23 |
 
-The upstream matrix has no Refined Storage release for 26.2. NeoForge 1.21.1 uses Refined Storage 2.0.13. NeoForge 26.1.2 uses 3.5.0.
+NeoForge 1.21.1 uses Refined Storage 2.0.13. NeoForge 26.1.2 uses 3.5.0.
 
 ## For players
 

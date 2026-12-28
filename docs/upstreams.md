@@ -9,7 +9,6 @@ This matrix tracks reviewed upstream source and binary availability. An upstream
 | 1.20.1 | Forge | [v1.12.4](https://github.com/refinedmods/refinedstorage/tree/8ed764669911a5e40c15075bb430d10e4eec483d) · [ZITLFjjf](https://modrinth.com/mod/refined-storage/version/ZITLFjjf) | [Forge target](../forge-1.20.1/README.md), Gradle build, unit tests and two-network GameTest passed |
 | 1.21.1 | NeoForge | [v2.0.13](https://github.com/refinedmods/refinedstorage2/tree/11914804f5de09267891fab43c9680428940b87b) · [sHHQkypn](https://modrinth.com/mod/refined-storage/version/sHHQkypn) | Network lifecycle tested, crafting acceptance pending |
 | 26.1.2 | NeoForge | [v3.5.0](https://github.com/refinedmods/refinedstorage2/tree/6332d219ad9d68bfe8317058fe975f8bc85606c9) · [l1fy4PmE](https://modrinth.com/mod/refined-storage/version/l1fy4PmE) | [NeoForge target](../neoforge-26.1.2/README.md), 21 JVM tests and controller GameTest passed |
-| 26.2 | NeoForge | No matching Modrinth release. Upstream main points at v3.5.0 for 26.1.2. A Modrinth 26.2 search returned only an addon. | No build |
 
 ## Refined Storage source notes
 
@@ -33,7 +32,7 @@ In a real pack, test partial acceptance, failed insertion, simulation, external/
 
 ## Network identity across versions
 
-The 1.12.2, 1.16.5 and 1.20.1 INetworkNode interfaces expose getNetwork. Each needs its own controller and node lookup. The 26.1.2 source retains NetworkNode.getNetwork and the network split and merge callbacks used by the 1.21.1 architecture. No matching 26.2 release was found. The 26.1.2 GameTest checks network identity on a real creative controller and confirms that removal invalidates it. Other targets need their own network lifecycle checks.
+The 1.12.2, 1.16.5 and 1.20.1 INetworkNode interfaces expose getNetwork. Each needs its own controller and node lookup. The 26.1.2 source retains NetworkNode.getNetwork and the network split and merge callbacks used by the 1.21.1 architecture. The 26.1.2 GameTest checks network identity on a real creative controller and confirms that removal invalidates it. Other targets need their own network lifecycle checks.
 
 ## Legacy internal autocrafting
 
