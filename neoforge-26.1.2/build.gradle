@@ -70,6 +70,12 @@ sourceSets.test.runtimeClasspath += sourceSets.main.compileClasspath
 tasks.withType(JavaCompile).configureEach { options.incremental = false }
 
 if (providers.gradleProperty('acceptance').isPresent()) {
+    dependencies {
+        compileOnly 'de.marhali:json5-java:3.0.0'
+        compileOnly('dev.ftb.mods:ftb-library-neoforge:26.1.2.13') { transitive = false }
+        compileOnly('dev.ftb.mods:ftb-teams-neoforge:26.1.2.5') { transitive = false }
+        compileOnly('dev.ftb.mods:ftb-quests-neoforge:26.1.2.10') { transitive = false }
+    }
     sourceSets.main.java.srcDir 'src/acceptance/java'
     neoForge.runs {
         gameTestServer {

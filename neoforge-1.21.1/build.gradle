@@ -67,3 +67,26 @@ processResources {
         filter { line -> line.replace('${file.jarVersion}', project.version.toString()) }
     }
 }
+
+if (providers.gradleProperty('acceptance').isPresent()) {
+    sourceSets.main.java.srcDir 'src/acceptance/java'
+    sourceSets.main.resources.srcDir 'src/acceptance/resources'
+    neoForge.runs {
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('build/game-test')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'questweft_refined_storage'
+        }
+    }
+    tasks.withType(Jar).configureEach { enabled = false }
+    tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+        def log = project.file('build/game-test/logs/latest.log')
+        long start
+        doFirst { start = System.currentTimeMillis() }
+        doLast {
+            if (!log.isFile() || log.lastModified() < start || !log.text.contains('Questweft Refined Storage controller acceptance passed')) {
+                throw new GradleException('Missing Refined Storage order test result')
+            }
+        }
+    }
+}

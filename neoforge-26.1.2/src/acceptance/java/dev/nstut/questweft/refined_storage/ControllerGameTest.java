@@ -1,6 +1,10 @@
 package dev.nstut.questweft.refined_storage;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import dev.ftb.mods.ftbquests.quest.*;
+import dev.ftb.mods.ftbquests.quest.task.TaskTypes;
 import com.refinedmods.refinedstorage.api.network.impl.node.importer.*;
 import com.refinedmods.refinedstorage.api.network.impl.node.exporter.*;
 import com.refinedmods.refinedstorage.api.network.node.NetworkNodeActor;
@@ -46,7 +50,21 @@ public class ControllerGameTest {
     public static void tests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(NAME);
         event.registerTest(NAME, new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, NAME),
-                new TestData<>(environment, Identifier.parse("minecraft:empty"), 60, 0, true)));
+                new TestData<>(environment, Identifier.parse("minecraft:empty"), 280, 0, true)));
+    }
+
+    // Test-only equivalent of a player linking the autocrafter without a connected client.
+    private static boolean bind(MinecraftServer server, UUID team, BlockEntity machine) {
+        try {
+            var bindings = Class.forName("dev.nstut.questweft.Bindings");
+            var of = bindings.getDeclaredMethod("of", MinecraftServer.class);
+            var bind = bindings.getDeclaredMethod("bind", UUID.class, BlockEntity.class);
+            of.setAccessible(true);
+            bind.setAccessible(true);
+            return (boolean)bind.invoke(of.invoke(null, server), team, machine);
+        } catch (ReflectiveOperationException ex) {
+            throw new AssertionError(ex);
+        }
     }
 
     public static void monitorController(GameTestHelper test) {
@@ -66,9 +84,9 @@ public class ControllerGameTest {
         test.runAfterDelay(15, () -> {
             test.assertTrue(Metrics.identity(metric, entity) instanceof Network, "Controller failed to form a network");
             Network network = (Network)Metrics.identity(metric, entity);
-            NetworkNodeType type = new NetworkNodeType() {};
-            var importer = new ImporterNetworkNode(type, 0);
-            var exporter = new ExporterNetworkNode(type, 0);
+            NetworkNodeType nodeType = new NetworkNodeType() {};
+            var importer = new ImporterNetworkNode(nodeType, 0);
+            var exporter = new ExporterNetworkNode(nodeType, 0);
             NetworkNodeContainer input = () -> importer;
             NetworkNodeContainer output = () -> exporter;
             network.addContainer(input);
@@ -105,24 +123,59 @@ public class ControllerGameTest {
                         .map(c -> c.getNode()).filter(PatternProviderNetworkNode.class::isInstance)
                         .map(PatternProviderNetworkNode.class::cast).findFirst().orElseThrow();
                 test.assertTrue(provider.isActive() && provider.getNetwork() == network, "Autocrafter not connected");
+                var file = ServerQuestFile.getInstance();
+                var quest = new Quest(62001, new Chapter(62002, file, new ChapterGroup(62003, file)));
+                var team = file.getOrCreateTeamData(UUID.randomUUID());
+                var other = file.getOrCreateTeamData(UUID.randomUUID());
+                test.assertTrue(bind(level.getServer(), team.getTeamId(), machine), "Cannot bind autocrafter");
+                var type = TaskTypes.TYPES.get(Identifier.parse("questweft_refined_storage:completed_job"));
+                var job = type.create(62004, quest);
+                var intermediate = type.create(62005, quest);
+                var work = TaskTypes.TYPES.get(Identifier.parse("questweft_refined_storage:internal_craft")).create(62006, quest);
+                var config = new de.marhali.json5.Json5Object();
+                config.addProperty("count", 20);
+                config.addProperty("output", "minecraft:iron_nugget");
+                job.readData(config, level.registryAccess());
+                job.onCreated();
+                work.readData(config, level.registryAccess());
+                work.onCreated();
+                config.addProperty("output", "minecraft:iron_ingot");
+                intermediate.readData(config, level.registryAccess());
+                intermediate.onCreated();
+
+                var block = new ItemResource(Items.IRON_BLOCK);
+                storage.insert(block, 1, Action.EXECUTE, Actor.EMPTY);
+                var unpack = new Pattern(UUID.randomUUID(), PatternLayout.internal(
+                        List.of(new Ingredient(1, List.of(block))),
+                        List.of(new ResourceAmount(key, 9)), List.of()));
+                provider.tryUpdatePattern(1, unpack);
                 var nugget = new ItemResource(Items.IRON_NUGGET);
                 var pattern = new Pattern(UUID.randomUUID(), PatternLayout.internal(
                         List.of(new Ingredient(1, List.of(key))),
                         List.of(new ResourceAmount(nugget, 9)), List.of()));
                 provider.tryUpdatePattern(0, pattern);
-                var patternPlan = new TaskPlan.PatternPlan(true, 1, Map.of(0, Map.of(key, 1L)));
-                var plan = new TaskPlan(nugget, 9, pattern, Map.of(pattern, patternPlan),
-                        List.of(new ResourceAmount(key, 1)));
+                var patternPlan = new TaskPlan.PatternPlan(true, 9, Map.of(0, Map.of(key, 9L)));
+                var subPlan = new TaskPlan.PatternPlan(false, 1, Map.of(0, Map.of(block, 1L)));
+                var plan = new TaskPlan(nugget, 81, pattern, Map.of(pattern, patternPlan, unpack, subPlan),
+                        List.of(new ResourceAmount(block, 1)));
                 TaskImpl cancelled = new TaskImpl(plan, Actor.EMPTY, true);
                 TaskImpl accepted = new TaskImpl(plan, Actor.EMPTY, false);
                 provider.addTask(cancelled);
                 provider.cancelTask(cancelled.getId());
                 provider.addTask(accepted);
-                test.runAfterDelay(25, () -> {
+                test.runAfterDelay(220, () -> {
                     test.assertTrue(accepted.getState() == TaskState.COMPLETED, "Order incomplete");
-                    test.assertTrue(storage.get(nugget) == 9 && storage.get(key) == 24, "Wrong final inventory");
+                    test.assertTrue(storage.get(nugget) == 81 && storage.get(key) == 25 && storage.get(block) == 0, "Wrong final inventory");
                     test.assertTrue(((OrderReceipt)accepted).questweft$reportedOrder(), "Missing order event");
                     test.assertTrue(!((OrderReceipt)cancelled).questweft$reportedOrder(), "Cancelled order reported");
+                    test.assertTrue(team.getProgress(job) == 1, "Expected one completed root job");
+                    test.assertTrue(team.getProgress(intermediate) == 0, "Intermediate pattern counted as order");
+                    test.assertTrue(team.getProgress(work) == 9, "Expected nine final operations");
+                    test.assertTrue(other.getProgress(job) == 0 && other.getProgress(work) == 0, "Wrong team credited");
+                    job.deleteSelf();
+                    intermediate.deleteSelf();
+                    work.deleteSelf();
+                    bind(level.getServer(), team.getTeamId(), null);
                     test.setBlock(crafterPos, Blocks.AIR);
                     test.setBlock(BlockPos.ZERO, Blocks.AIR);
                     test.assertTrue(Metrics.identity(metric, entity) == null, "Removed controller remained online");
