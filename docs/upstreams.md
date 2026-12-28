@@ -28,9 +28,11 @@ The combined dedicated-server fixture loaded Questweft and all four integrations
 
 ## Physical transfer acceptance
 
-Use a disposable world and the pinned core. Run the Forge 1.16.5 client from its module with `../gradlew -PfactoryTest runClient`. For NeoForge 1.21.1 run `./gradlew -Pacceptance :neoforge-1.21.1:runGameTestServer` at the repository root. For 26.1.2 run `gradle -p neoforge-26.1.2 -Pacceptance runGameTestServer` with Java 25.
+Use a disposable world and the pinned core. Run the Forge 1.16.5 client from its module with `../gradlew -PfactoryTest runClient`. On Forge 1.20.1 run `../gradlew -Pacceptance runGameTestServer` from its module. For NeoForge 1.21.1 run `./gradlew -Pacceptance :neoforge-1.21.1:runGameTestServer` at the repository root. For 26.1.2 run `gradle -p neoforge-26.1.2 -Pacceptance runGameTestServer` with Java 25.
 
 The world fixture connects an importer and exporter to separate barrels. The adapters execute their own transfer code under server control. The harness advances work calls directly to keep retries within one sample window. A full destination refuses two diamonds. A stack of 63 accepts one. Clearing that slot permits one retry. Moving that item through the input again produces gross counts of three in each direction. Removing both devices must clear their sampled traffic. Circulation is valid for transport objectives and proves nothing about manufacturing.
+
+On Forge 1.20.1 the crafting manager reloads the active order through upstream NBT after partial progress. A different task instance must retain the UUID and finish the original order once.
 
 ## Remaining acceptance scope
 
@@ -98,4 +100,4 @@ The test links the autocrafter to a server-side FTB team. It supplies internal p
 
 The fixture verifies the upstream executor, hook and task progress. It bypasses pattern encoding, the planner and player interaction. A separate phase exercises physical transfer faces. A pair of real clients is needed for a separate synchronization check.
 
-The [Forge 1.20.1 fixture](../forge-1.20.1/README.md#multistage-crafting-test) also passed. It places a creative controller, a crafter and a 1K storage block. It uses encoded patterns and `ICraftingManager.request` so the actual Refined Storage planner selects the stages. A manual deposit and withdrawal earned zero credit. One block yielded 81 nuggets, nine final operations and one completed order, with zero intermediate orders or rival team progress. Cancellation is covered on NeoForge.
+The [Forge 1.20.1 fixture](../forge-1.20.1/README.md#multistage-crafting-test) also passed. It places a creative controller, a crafter and a 1K storage block. It uses encoded patterns and `ICraftingManager.request` so the actual Refined Storage planner selects the stages. A manual deposit and withdrawal earned zero credit. One block yielded 81 nuggets, nine final operations and one completed order, with zero intermediate orders or rival team progress. The Forge fixture also exercises physical importer and exporter faces. Cancellation is covered on NeoForge.

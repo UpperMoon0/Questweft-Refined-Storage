@@ -30,3 +30,5 @@ Run from this directory with JDK 17 and a published core. The acceptance profile
 ```
 
 The crafting fixture places a creative controller, a 1K storage block and a crafter. It encodes iron block and ingot unpacking patterns, requests 81 nuggets through the crafting manager and checks nine final operations against one order. The intermediate ingot, manual deposit and unrelated team must give zero order progress.
+
+See [physical transfer acceptance](../docs/upstreams.md#physical-transfer-acceptance) for the barrel setup, retry counts and remaining validation scope.

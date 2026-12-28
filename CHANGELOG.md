@@ -2,7 +2,7 @@
 
 ## 0.0.1 — Unreleased
 
-- Added physical transfer tests for refusal, partial acceptance, retries, circulation and device removal.
+- Added physical transfer tests for refusal, partial acceptance, retries, circulation and device removal. Added a Forge 1.20.1 live crafting manager reload test.
 
 - Added a Forge 1.16.5 integrated factory test for cancellation after partial output and successful order retry.
 
