@@ -72,3 +72,30 @@ publishing {
         }
     }
 }
+
+if (providers.gradleProperty('acceptance').isPresent()) {
+    tasks.matching { it.name == 'downloadAssets' }.configureEach { enabled = false }
+    sourceSets.main.java.srcDir 'src/acceptance/java'
+    sourceSets.main.resources.srcDir 'src/acceptance/resources'
+    minecraft.runs.create('gameTestServer') {
+        property 'forge.enabledGameTestNamespaces', 'questweft_refined_storage'
+    }
+    tasks.withType(Jar).configureEach { enabled = false }
+    tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+        def dir = project.file('build/run-gameTestServer')
+        def log = new File(dir, 'logs/latest.log')
+        long started
+        doFirst {
+            dir.mkdirs()
+            def settings = new File(dir, 'server.properties')
+            if (!settings.exists()) settings.text = "level-type=flat\n"
+            started = System.currentTimeMillis()
+        }
+        doLast {
+            if (!log.isFile() || log.lastModified() < started ||
+                    !log.getText('UTF-8').contains('Questweft Refined Storage controller acceptance passed')) {
+                throw new GradleException("Missing multistage crafting result in ${log}")
+            }
+        }
+    }
+}

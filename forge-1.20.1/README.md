@@ -19,4 +19,14 @@ Build with JDK 17 and the parent wrapper from this directory. The core must alre
 
 ## Verification
 
-The Forge storage pack GameTest runs AE2 and Refined Storage together on the server. It powers two independent networks for each adapter, verifies that three linked anchors count as two networks, and removes the primary drive to check that stale progress clears. The test covers live network detection. Successful autocraft execution and the client editor still need separate in-game checks.
+The Forge storage pack GameTest runs AE2 and Refined Storage together on the server. It powers two independent networks for each adapter, verifies that three linked anchors count as two networks, and removes the primary drive to check that stale progress clears. The test covers live network detection. The client editor needs a separate check.
+
+## Multistage crafting test
+
+Run from this directory with JDK 17 and a published core. The acceptance profile excludes packaging.
+
+```sh
+../gradlew -Pacceptance runGameTestServer
+```
+
+The crafting fixture places a creative controller, a 1K storage block and a crafter. It encodes iron block and ingot unpacking patterns, requests 81 nuggets through the crafting manager and checks nine final operations against one order. The intermediate ingot, manual deposit and unrelated team must give zero order progress.
