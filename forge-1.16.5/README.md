@@ -30,3 +30,11 @@ Link a powered endpoint. Network readings count active devices. Shared readings 
 ## Internal craft
 
 Link the crafter holding the pattern. Select `internal_craft` and set the output to `minecraft:stick`. One internal iteration counts once, including intermediate steps. The optional input matches the first actual extracted item. Leave the recipe field blank. The upstream pattern does not preserve a Minecraft recipe ID. External patterns, simulated extractions and storage delivery retries cannot trigger this task.
+
+## Integrated factory test
+
+From this directory run `../gradlew -PfactoryTest -PquestweftMaven="file://$HOME/.m2/repository" runClient` with the matching core in Maven Local. On a headless host run under Xvfb with `LIBGL_ALWAYS_SOFTWARE=1`. This opt-in profile creates a fresh disposable flat world, adds test-only quests and machines and exits on success. Require `QUESTWEFT_REFINED_STORAGE_16_OK` in the log. Run a normal build without the profile to produce release jars.
+
+The fixture links an active crafter to a test team. The crafter has two patterns converting an iron block to nine ingots and each ingot to nine nuggets. A creative controller and 1K storage block complete the network. The manager receives an 81-nugget order. After partial production, it cancels that order. The fixture submits a fresh order when cancellation has finished.
+
+The completed order count must remain zero after cancellation, then reach one after the retry. The operation count keeps the committed work before cancellation and adds nine new operations on retry. The intermediate ingots must leave the ingot order counter at zero. Use `internal_craft` for machine work or `completed_job` for finished orders.

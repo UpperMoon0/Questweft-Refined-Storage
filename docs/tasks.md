@@ -48,3 +48,9 @@ Choose `imported_items` for items entering the network or `exported_items` for i
 Each sample sums the previous 20 completed ticks from standard active devices. Simulations, rejected quantities, fluid transfers and manual deposits contribute zero. A removed or disconnected device stops contributing. History belongs to the device and network, and clears after server restart. The core's persisted operation windows apply separately to crafting orders.
 
 For a controlled test, isolate one exporter, disable autocrafting, put 64 items in network storage and leave space for only 7 in its destination. After the transfer, the export reading should peak at 7 and fall to zero once the window passes. Filling the destination before the test should keep the reading at zero. A return loop can generate real traffic repeatedly, so reserve progression rewards for committed crafting operations if duplication of credit matters.
+
+## Require both work and an order
+
+The [paired task example](../examples/work-and-order.snbt) gives the task fields for a single quest on 1.21.1. In the native editor create both tasks, leave sequencing off and require both. Keep generated IDs unique when using snippets. Link the crafter. Encode one iron block into nine ingots and one ingot into nine nuggets. Request 81 nuggets from one block. Expect nine internal nugget operations and one completed nugget order. If cancelled after partial production, work remains and the order requires a successful retry.
+
+Each task measures its own events. Work in a prior job can contribute to the operation count. These requirements cannot prove a shared transaction or an item's complete provenance.

@@ -14,7 +14,7 @@ minecraft {
     mappings channel: 'official', version: '1.16.5'
     runs {
         configureEach {
-            workingDirectory project.file("build/run-${name}")
+            workingDirectory project.file(project.hasProperty("factoryTest") ? "build/factory-${name}" : "build/run-${name}")
             args '--mixin.config', 'questweft_refined_storage.mixins.json'
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', project.file('build/createSrgToMcp/output.srg').absolutePath
@@ -74,4 +74,10 @@ publishing {
             }
         }
     }
+}
+
+// Opt-in integrated world test. Keep the client fixture out of runtime and sources jars.
+if (project.hasProperty('factoryTest')) {
+    sourceSets.main.java.srcDir 'src/acceptance/java'
+    tasks.withType(Jar).configureEach { enabled = false }
 }
