@@ -5,7 +5,7 @@ Use the [pinned versions and launch instructions](upstreams.md#physical-transfer
 | Minecraft | Refined Storage | Source revision | Observed result |
 | --- | --- | --- | --- |
 | Forge 1.12.2 | 1.6.16 | — | Physical transfer run pending |
-| Forge 1.16.5 | 1.9.18 | — | Physical transfer run pending |
+| Forge 1.16.5 | 1.9.18 | [748b7fd](https://github.com/UpperMoon0/Questweft-Refined-Storage/commit/748b7fd) | Passed both transfer directions and a partially cancelled order followed by a retry |
 | Forge 1.20.1 | 1.12.4 | — | Physical transfer run pending |
 | NeoForge 1.21.1 | 2.0.13 | [7b17e6f](https://github.com/UpperMoon0/Questweft-Refined-Storage/commit/7b17e6f) | 1 of 1 passed |
 | NeoForge 26.1.2 | 3.5.0 | [7b17e6f](https://github.com/UpperMoon0/Questweft-Refined-Storage/commit/7b17e6f) | 2 of 2 passed |
@@ -13,6 +13,8 @@ Use the [pinned versions and launch instructions](upstreams.md#physical-transfer
 Look for `Questweft RS physical barrel full partial retry circulation removal passed`. The gross traffic window must read three items in each direction before device removal and zero afterward. The NeoForge fixtures also check an exporter whose sink simulates accepting 32 items but commits only seven. The network retains 25 items.
 
 The autocrafter receives a two-stage plan directly. One cancelled order and one accepted order must produce 81 nuggets, nine final operations and a single completed job on the bound team. No intermediate order or other team may receive credit. The network uses in-memory storage behind physical endpoints. These runs bypass the planner and do not prove disk persistence.
+
+The Forge 1.16.5 integrated client ran both storage fixtures together in a fresh flat world with software rendering. The harness called the same server tick methods as the separate client profiles. Look for `QUESTWEFT_RS_FACE_16_OK` for transfer acceptance. One operation had committed at cancellation. The retry must count one order and preserve the original operation.
 
 ## Outstanding pack scenarios
 
