@@ -176,11 +176,74 @@ public class ControllerGameTest {
                     intermediate.deleteSelf();
                     work.deleteSelf();
                     bind(level.getServer(), team.getTeamId(), null);
-                    test.setBlock(crafterPos, Blocks.AIR);
-                    test.setBlock(BlockPos.ZERO, Blocks.AIR);
-                    test.assertTrue(Metrics.identity(metric, entity) == null, "Removed controller remained online");
-                    test.succeed();
-                    com.mojang.logging.LogUtils.getLogger().info("Questweft Refined Storage controller acceptance passed");
+                    verifyFaces(test, network, () -> {
+                        test.setBlock(crafterPos, Blocks.AIR);
+                        test.setBlock(BlockPos.ZERO, Blocks.AIR);
+                        test.assertTrue(Metrics.identity(metric, entity) == null, "Removed controller remained online");
+                        test.succeed();
+                        com.mojang.logging.LogUtils.getLogger().info("Questweft Refined Storage controller acceptance passed");
+                    });
+                });
+            });
+        });
+    }
+
+    // Both adapters and both backing barrels are real level blocks. Drive the work methods
+    // synchronously after normal network formation so each rejection can be checked directly.
+    private static void verifyFaces(GameTestHelper test, Network network, Runnable finish) {
+        var level = test.getLevel();
+        var in = BlockPos.ZERO.east();
+        var out = BlockPos.ZERO.south();
+        var direction = com.refinedmods.refinedstorage.common.support.direction.DefaultDirectionType.FACE_CLICKED.getProperty();
+        for (var pos : List.of(in, out)) {
+            test.setBlock(pos.above(), Blocks.BARREL);
+            var id = pos.equals(in) ? "importer" : "exporter";
+            test.setBlock(pos, BuiltInRegistries.BLOCK.getValue(Identifier.parse("refinedstorage:" + id))
+                    .defaultBlockState().setValue(direction, net.minecraft.core.Direction.UP));
+        }
+        var source = (net.minecraft.world.Container)level.getBlockEntity(test.absolutePos(in.above()));
+        var sink = (net.minecraft.world.Container)level.getBlockEntity(test.absolutePos(out.above()));
+        var key = new ItemResource(Items.DIAMOND);
+        var storage = network.getComponent(StorageNetworkComponent.class);
+        test.runAfterDelay(20, () -> {
+            var graph = network.getComponent(com.refinedmods.refinedstorage.api.network.node.GraphNetworkComponent.class);
+            var importer = graph.getContainers().stream().map(c -> c.getNode())
+                    .filter(ImporterNetworkNode.class::isInstance).map(ImporterNetworkNode.class::cast).findFirst().orElseThrow();
+            var exporter = graph.getContainers().stream().map(c -> c.getNode())
+                    .filter(ExporterNetworkNode.class::isInstance).map(ExporterNetworkNode.class::cast).findFirst().orElseThrow();
+            test.assertTrue(importer.isActive() && exporter.isActive(), "Disconnected block face");
+            exporter.setFilters(List.of(key));
+            for (int slot = 0; slot < sink.getContainerSize(); slot++)
+                sink.setItem(slot, new net.minecraft.world.item.ItemStack(Items.STONE, 64));
+            source.setItem(0, new net.minecraft.world.item.ItemStack(Items.DIAMOND, 2));
+            for (int i = 0; i < 4; i++) importer.doWork();
+            test.assertTrue(source.isEmpty() && storage.get(key) == 2, "Barrel imports");
+            exporter.doWork();
+            test.assertTrue(storage.get(key) == 2, "Full barrel consumed items");
+            sink.setItem(0, new net.minecraft.world.item.ItemStack(Items.DIAMOND, 63));
+            exporter.doWork();
+            exporter.doWork();
+            test.assertTrue(storage.get(key) == 1 && sink.getItem(0).getCount() == 64, "Partial acceptance");
+            sink.setItem(0, net.minecraft.world.item.ItemStack.EMPTY);
+            exporter.doWork();
+            test.assertTrue(storage.get(key) == 0 && sink.getItem(0).getCount() == 1, "Retry failed");
+            source.setItem(0, sink.removeItem(0, 1));
+            importer.doWork();
+            exporter.doWork();
+            test.assertTrue(storage.get(key) == 0 && sink.getItem(0).getCount() == 1, "Circulation duplicated items");
+            test.runAfterDelay(2, () -> {
+                test.assertTrue(Traffic.read(network, true) == 3 && Traffic.read(network, false) == 3, "Gross face counts");
+                test.setBlock(in, Blocks.AIR);
+                test.setBlock(out, Blocks.AIR);
+                test.runAfterDelay(4, () -> {
+                    test.assertTrue(Traffic.read(network, true) == 0 && Traffic.read(network, false) == 0,
+                            "Removed endpoint retained transfer history");
+                    source.clearContent();
+                    sink.clearContent();
+                    test.setBlock(in.above(), Blocks.AIR);
+                    test.setBlock(out.above(), Blocks.AIR);
+                    System.out.println("Questweft RS physical barrel full partial retry circulation removal passed");
+                    finish.run();
                 });
             });
         });

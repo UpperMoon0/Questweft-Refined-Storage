@@ -2,6 +2,8 @@
 
 ## 0.0.1 — Unreleased
 
+- Added physical transfer tests for refusal, partial acceptance, retries, circulation and device removal.
+
 - Added a Forge 1.16.5 integrated factory test for cancellation after partial output and successful order retry.
 
 - Added `completed_job` on every build. The 1.21.1 and 26.1.2 GameTests verify cancellation, multistage order credit, operation counts and team isolation in a placed autocrafter.

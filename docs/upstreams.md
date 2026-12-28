@@ -26,9 +26,15 @@ In 2.0.13, InternalTaskPattern.step simulates extraction before consuming ingred
 
 The combined dedicated-server fixture loaded Questweft and all four integrations. It placed a creative controller and a disk drive, bound the drive to an FTB team and measured at least two devices. Removing the drive cleared the recorded progress. This covers one topology and a single active team.
 
-## Acceptance still needed
+## Physical transfer acceptance
 
-In a real pack, test partial acceptance, failed insertion, simulation, external/manual fulfillment, cancellation, missing input, storage full, stalled output retry, split, merge, replacement, unload, save/restart, duplicate links, team isolation and reset. Bind to an authorized location and instance, reacquire the live network after topology changes, deduplicate by live network for measurements and durable job ID for progress, and invalidate uptime when evidence is lost.
+Use a disposable world and the pinned core. For NeoForge 1.21.1 run `./gradlew -Pacceptance :neoforge-1.21.1:runGameTestServer` at the repository root. For 26.1.2 run `gradle -p neoforge-26.1.2 -Pacceptance runGameTestServer` with Java 25.
+
+The world fixture connects an importer and exporter to separate barrels. The adapters execute their own transfer code under server control. The harness advances work calls directly to keep retries within one sample window. A full destination refuses two diamonds. A stack of 63 accepts one. Clearing that slot permits one retry. Moving that item through the input again produces gross counts of three in each direction. Removing both devices must clear their sampled traffic. Circulation is valid for transport objectives and proves nothing about manufacturing.
+
+## Remaining acceptance scope
+
+The 1.12.2 transfer hooks have binary contract coverage. Physical endpoint acceptance on that release is outstanding. In-session task restoration does not cover a process restart. Additional pack tests must cover chunk unload during active work, proxy exposure of one backing inventory across mods, uptime after topology changes and independent player synchronization.
 
 ## Network identity across versions
 
@@ -90,6 +96,6 @@ The test links the autocrafter to a server-side FTB team. It supplies internal p
 | Intermediate ingot orders | 0 |
 | Unrelated team progress | 0 |
 
-The fixture verifies the upstream executor, hook and task progress. It bypasses pattern encoding, the planner, player interaction and physical transfer faces. A pair of real clients is needed for a separate synchronization check.
+The fixture verifies the upstream executor, hook and task progress. It bypasses pattern encoding, the planner and player interaction. A separate phase exercises physical transfer faces. A pair of real clients is needed for a separate synchronization check.
 
-The [Forge 1.20.1 fixture](../forge-1.20.1/README.md#multistage-crafting-test) also passed. It places a creative controller, a crafter and a 1K storage block. It uses encoded patterns and `ICraftingManager.request` so the actual Refined Storage planner selects the stages. A manual deposit and withdrawal earned zero credit. One block yielded 81 nuggets, nine final operations and one completed order, with zero intermediate orders or rival team progress. The Forge fixture does not test the importer and exporter strategies or cancellation.
+The [Forge 1.20.1 fixture](../forge-1.20.1/README.md#multistage-crafting-test) also passed. It places a creative controller, a crafter and a 1K storage block. It uses encoded patterns and `ICraftingManager.request` so the actual Refined Storage planner selects the stages. A manual deposit and withdrawal earned zero credit. One block yielded 81 nuggets, nine final operations and one completed order, with zero intermediate orders or rival team progress. Cancellation is covered on NeoForge.
