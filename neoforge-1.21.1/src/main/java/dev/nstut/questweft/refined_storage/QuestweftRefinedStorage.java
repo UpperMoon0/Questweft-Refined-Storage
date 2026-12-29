@@ -48,6 +48,9 @@ public final class QuestweftRefinedStorage {
             Processing.register(PREFIX + "completed_job", "minecraft:item/redstone");
             grid("imported_items", "hopper", n -> Traffic.read(n, true));
             grid("exported_items", "hopper", n -> Traffic.read(n, false));
+            grid("imported_fluid", "water_bucket", n -> Traffic.fluid(n, true));
+            grid("exported_fluid", "bucket", n -> Traffic.fluid(n, false));
+            grid("consumption", "redstone", Traffic::consumption);
             grid("online", "redstone", n -> 1);
             grid("power", "redstone", n -> n.getComponent(EnergyNetworkComponent.class).getStored());
             grid("power_capacity", "redstone", n -> n.getComponent(EnergyNetworkComponent.class).getCapacity());

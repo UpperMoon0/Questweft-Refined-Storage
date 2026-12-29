@@ -97,11 +97,38 @@ public class ControllerGameTest {
                     action == Action.SIMULATE ? size : 7L, resource -> 32)
                     .transfer(key, new NetworkNodeActor(exporter), network);
             test.assertTrue(storage.get(key) == 25, "Rejected export did not return");
+            test.assertTrue(com.refinedmods.refinedstorage.common.Platform.INSTANCE.getBucketAmount() == 1000, "mB scale");
+            var water = new com.refinedmods.refinedstorage.common.support.resource.FluidResource(
+                    net.minecraft.world.level.material.Fluids.WATER);
+            class Tank extends StorageImpl implements ImporterSource {
+                @Override public java.util.Iterator<com.refinedmods.refinedstorage.api.resource.ResourceKey> getResources() {
+                    return java.util.List.<com.refinedmods.refinedstorage.api.resource.ResourceKey>of(water).iterator();
+                }
+            }
+            var tank = new Tank();
+            tank.insert(water, 1000, Action.EXECUTE, Actor.EMPTY);
+            new ImporterTransferStrategyImpl(tank, resource -> 1000)
+                    .transfer(new Filter(), new NetworkNodeActor(importer), network);
+            new ExporterTransferStrategyImpl((resource, size, action, actor) -> 0L, resource -> 1000)
+                    .transfer(water, new NetworkNodeActor(exporter), network);
+            test.assertTrue(storage.get(water) == 1000 && tank.extract(water, 1, Action.SIMULATE, Actor.EMPTY) == 0, "Full fluid destination");
+            new ExporterTransferStrategyImpl((resource, size, action, actor) ->
+                    action == Action.SIMULATE ? size : 250L, resource -> 1000)
+                    .transfer(water, new NetworkNodeActor(exporter), network);
+            test.assertTrue(storage.get(water) == 750, "Fluid remainder");
+            var energy = network.getComponent(com.refinedmods.refinedstorage.api.network.energy.EnergyNetworkComponent.class);
+            long drawn = energy.extract(777);
+            test.assertTrue(drawn == 777 && Traffic.fluid(network, true) == 0, "Open tick or power failure");
             test.runAfterDelay(2, () -> {
                 test.assertTrue(Traffic.read(network, true) == 32, "Expected 32 imports");
                 test.assertTrue(Traffic.read(network, false) == 7, "Expected seven accepted exports");
+                test.assertTrue(Traffic.fluid(network, true) == 1000 && Traffic.fluid(network, false) == 250,
+                        "Fluid simulation, item mixing or partial acceptance error");
+                test.assertTrue(Traffic.consumption(network) >= drawn, "Missing energy draw");
+                System.out.println("RS measured fluid 1000 in / 250 out, 750 retained, energy draw " + drawn);
                 network.removeContainer(input);
                 network.removeContainer(output);
+                test.assertTrue(Traffic.fluid(network, true) == 0 && Traffic.fluid(network, false) == 0, "Orphan fluid history");
                 test.assertTrue(Traffic.read(network, true) == 0, "Removed importer retained traffic");
                 var machine = (AutocrafterBlockEntity)level.getBlockEntity(test.absolutePos(crafterPos));
                 var provider = machine.getContainerProvider().getContainers().stream()

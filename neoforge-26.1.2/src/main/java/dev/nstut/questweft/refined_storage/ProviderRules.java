@@ -9,6 +9,7 @@ final class ProviderRules {
     static void register() {
         EditorRules.flag("questweft_refined_storage:online");
         for (var metric : new String[]{"online", "power", "power_capacity", "imported_items", "exported_items",
+                "imported_fluid", "exported_fluid", "consumption",
                 "wireless", "devices", "controller", "external", "crafters", "importers", "exporters", "demand"})
             EditorRules.noFilter("questweft_refined_storage:" + metric);
         for (var metric : new String[]{"item_stock", "patterns", "jobs"})
