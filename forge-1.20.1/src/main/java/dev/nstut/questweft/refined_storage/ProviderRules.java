@@ -7,6 +7,7 @@ final class ProviderRules {
     private ProviderRules() {}
 
     static void register() {
+        EditorRules.flag("questweft_refined_storage:online");
         for (var metric : new String[]{"online", "power", "power_capacity", "imported_items", "exported_items",
                 "wireless", "devices", "controller", "external", "crafters", "importers", "exporters", "demand"})
             EditorRules.noFilter("questweft_refined_storage:" + metric);
