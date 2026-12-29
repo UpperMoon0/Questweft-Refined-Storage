@@ -60,8 +60,8 @@ public final class LegacyMetrics {
         shared(event, "external", n -> count(n, "external_storage"));
         shared(event, "crafters", n -> count(n, "crafter"));
         for (String metric : new String[] {"disks", "disk_capacity", "disk_used", "disk_percent"}) {
-            Objective.register(ID + ":" + metric, Picker.DISK, metric.equals("disks") ? "disks"
-                    : metric.equals("disk_percent") ? "%" : "items or mB", LegacyMetrics::status);
+            Objective.disk(ID + ":" + metric, metric.equals("disks") ? "disks"
+                    : metric.equals("disk_percent") ? "%" : "items or mB", LegacyMetrics::status, StockFilter::disk);
             Metrics.register(event, ID + ":" + metric, "minecraft:items/quartz",
                     (tile, filter) -> disks(tile, filter, metric), tile -> tile);
         }

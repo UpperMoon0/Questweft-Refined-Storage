@@ -15,6 +15,13 @@ final class StockFilter {
         return metadata <= 32767 ? metadata : -1;
     }
 
+    static boolean disk(String filter) {
+        int tier = metadata(filter);
+        if (tier < 0 || tier > 4) return false;
+        String id = filter.split("@", -1)[0];
+        return id.equals("refinedstorage:storage_disk") || id.equals("refinedstorage:fluid_storage_disk");
+    }
+
     static boolean item(String text) {
         return !"minecraft:air".equals(text) && ID.matcher(text).matches();
     }

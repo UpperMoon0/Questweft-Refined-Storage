@@ -4,6 +4,14 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class StockFilterTest {
+    @org.junit.Test public void onlyNativeDiskTiersAreSelectable() {
+        org.junit.Assert.assertTrue(StockFilter.disk("refinedstorage:storage_disk@0"));
+        org.junit.Assert.assertTrue(StockFilter.disk("refinedstorage:fluid_storage_disk@4"));
+        org.junit.Assert.assertFalse(StockFilter.disk("minecraft:bread@0"));
+        org.junit.Assert.assertFalse(StockFilter.disk("refinedstorage:storage_disk@5"));
+        org.junit.Assert.assertFalse(StockFilter.disk("refinedstorage:storage_disk@north"));
+    }
+
     @Test public void rejectAmbiguousItems() {
         assertTrue(StockFilter.item("minecraft:iron_ingot"));
         assertFalse(StockFilter.item(""));
