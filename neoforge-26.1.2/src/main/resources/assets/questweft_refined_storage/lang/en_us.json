@@ -157,5 +157,18 @@
   "ftbquests.task.questweft_refined_storage.completed_job.output": "Requested item ID (optional)",
   "ftbquests.task.questweft_refined_storage.completed_job.recipe": "Recipe (leave empty)",
   "ftbquests.task.questweft_refined_storage.completed_job.recipe.tooltip": "Counts one finished order with an internal root pattern. Includes nested work only once.",
-  "ftbquests.task.questweft_refined_storage.completed_job.count": "Completed orders"
+  "ftbquests.task.questweft_refined_storage.completed_job.count": "Completed orders",
+  "questweft.metric.questweft_refined_storage.item_stock.unit": " items",
+  "questweft.metric.questweft_refined_storage.item_stock.unit.one": " item",
+  "questweft.metric.questweft_refined_storage.fluid_stock.unit": " mB",
+  "questweft.metric.questweft_refined_storage.disks.unit": " disks",
+  "questweft.metric.questweft_refined_storage.disks.unit.one": " disk",
+  "questweft.metric.questweft_refined_storage.disk_percent.unit": "%",
+  "questweft.metric.questweft_refined_storage.jobs.unit": " jobs",
+  "questweft.metric.questweft_refined_storage.jobs.unit.one": " job",
+  "questweft.metric.questweft_refined_storage.online.unit": " networks",
+  "questweft.metric.questweft_refined_storage.online.unit.one": " network",
+  "questweft.metric.questweft_refined_storage.disks.low": "Insert the selected disk type into the linked drive.",
+  "questweft.metric.questweft_refined_storage.disk_percent.low": "Check the disk type and route more resources into the drive.",
+  "questweft.metric.questweft_refined_storage.item_stock.low": "Check the controller, disk space and importers."
 }
