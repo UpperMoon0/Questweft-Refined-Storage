@@ -20,6 +20,7 @@ import com.refinedmods.refinedstorage.common.storage.diskdrive.AbstractDiskDrive
 import com.refinedmods.refinedstorage.common.support.resource.FluidResource;
 import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
 import dev.nstut.questweft.api.Metrics;
+import dev.nstut.questweft.api.Metrics.Failure;
 import dev.nstut.questweft.api.Processing;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -42,6 +43,7 @@ public final class QuestweftRefinedStorage {
 
     private void setup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            ProviderRules.register();
             Processing.register(PREFIX + "internal_craft", "minecraft:item/redstone");
             Processing.register(PREFIX + "completed_job", "minecraft:item/redstone");
             grid("imported_items", "hopper", n -> Traffic.read(n, true));
@@ -54,7 +56,7 @@ public final class QuestweftRefinedStorage {
                 if (network == null) return -1;
                 var id = filter.isEmpty() ? null : ResourceLocation.tryParse(filter);
                 var item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
-                if (!filter.isEmpty() && (item == null || item == net.minecraft.world.item.Items.AIR)) return -1;
+                if (!filter.isEmpty() && (item == null || item == net.minecraft.world.item.Items.AIR)) return Metrics.unavailable(Failure.FILTER);
                 return samples.get(network, target.getLevel().getGameTime(), "jobs/" + filter,
                         () -> JobRequests.count(network.getComponent(AutocraftingNetworkComponent.class).getStatuses(), item,
                                 status -> status.info().resource() instanceof ItemResource output ? output.item() : null));
@@ -96,9 +98,9 @@ public final class QuestweftRefinedStorage {
             if (network != null && network != node.getNetwork()) return null;
             network = node.getNetwork();
         }
-        if (network == null) return null;
+        if (network == null) return Metrics.absent(Failure.NETWORK);
         if (RefinedStorageApi.INSTANCE.isEnergyRequired()
-                && network.getComponent(EnergyNetworkComponent.class).getStored() <= 0) return null;
+                && network.getComponent(EnergyNetworkComponent.class).getStored() <= 0) return Metrics.absent(Failure.NETWORK);
         return network;
     }
 
@@ -111,9 +113,9 @@ public final class QuestweftRefinedStorage {
     private static long disks(BlockEntity target, String filter, String metric) {
         if (!(target instanceof AbstractDiskDriveBlockEntity drive) || resolve(target) == null) return -1;
         var id = ResourceLocation.tryParse(filter);
-        if (id == null) return -1;
+        if (id == null) return Metrics.unavailable(Failure.FILTER);
         var item = BuiltInRegistries.ITEM.getOptional(id).filter(value -> value != net.minecraft.world.item.Items.AIR).orElse(null);
-        if (!(item instanceof StorageContainerItem disk)) return -1;
+        if (!(item instanceof StorageContainerItem disk)) return Metrics.unavailable(Failure.FILTER);
         var repository = RefinedStorageApi.INSTANCE.getStorageRepository(target.getLevel());
         var inventory = drive.getDiskInventory();
         long count = 0, used = 0, capacity = 0;
@@ -138,7 +140,7 @@ public final class QuestweftRefinedStorage {
 
     private void grid(String name, String icon, ToLongFunction<Network> read) {
         Metrics.register(PREFIX + name, "minecraft:item/" + icon, (target, filter) -> {
-            if (!filter.isEmpty()) return -1;
+            if (!filter.isEmpty()) return Metrics.unavailable(Failure.FILTER);
             var network = resolve(target);
             if (network == null) return -1;
             return samples.get(network, target.getLevel().getGameTime(), name, () -> read.applyAsLong(network));
@@ -153,8 +155,10 @@ public final class QuestweftRefinedStorage {
         Metrics.register(PREFIX + name, "minecraft:item/" + icon, (target, filter) -> {
             var id = ResourceLocation.tryParse(filter);
             var network = resolve(target);
-            if (network == null || id == null) return -1;
-            return samples.get(network, target.getLevel().getGameTime(), name + "/" + id, () -> read.read(network, id));
+            if (network == null) return -1;
+            if (id == null) return Metrics.unavailable(Failure.FILTER);
+            long value = samples.get(network, target.getLevel().getGameTime(), name + "/" + id, () -> read.read(network, id));
+            return value < 0 ? Metrics.unavailable(Failure.FILTER) : value;
         }, QuestweftRefinedStorage::resolve);
     }
 }
