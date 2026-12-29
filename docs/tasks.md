@@ -12,9 +12,13 @@ Each column represents one loader build. See [dependency pins and testing status
 | `jobs`, `internal_craft` | Yes | Yes | Yes | Yes | Yes |
 | `imported_items`, `exported_items` | Yes | Yes | Yes | Yes | Yes |
 | `completed_job` | Yes | Yes | Yes | Yes | Yes |
-| `network_disks`, `network_disk_capacity`, `network_disk_used`, `network_disk_percent` | Yes | No | No | No | No |
-| `imported_fluid`, `exported_fluid`, `consumption` | No | No | No | Yes | Yes |
-| Total | 27 | 23 | 23 | 26 | 26 |
+| `network_disks`, `network_disk_capacity`, `network_disk_used`, `network_disk_percent` | Yes | Yes | No | No | No |
+| `imported_fluid`, `exported_fluid` | No | No | No | Yes | Yes |
+| `consumption` | No | Yes | No | Yes | Yes |
+| `imported_fluids`, `exported_fluids`, `processing_job`, `fluid_job`, `wireless_users` | No | Yes | No | No | No |
+| Total | 27 | 33 | 23 | 26 | 26 |
+
+On [Forge 1.16.5](evidence/1.16.5/README.md), leave the fluid traffic filter empty. Import measures source drains and export measures accepted fills. The 20 completed ticks include recirculated fluid. The trial moved 1,000 mB and circulated another 300 mB, recording 1,300 mB in each direction. For NeoForge use the singular IDs `imported_fluid` and `exported_fluid`.
 
 For fluid and FE examples see [NeoForge 1.21.1](../neoforge-1.21.1/NETWORK.md) and [NeoForge 26.1.2](../neoforge-26.1.2/NETWORK.md). The fluid tests used controlled endpoints. Test your own tanks separately.
 

@@ -88,7 +88,7 @@ Use the namespace `questweft_refined_storage`. Item stock and patterns require a
 
 Link an active network endpoint and leave the filter empty. Use a minimum of 1000 on fluid export for one bucket in a rolling second at 20 TPS. Circulation counts again. Removing an exporter removes its contribution. Compare actual energy extraction with configured demand in FE per tick only after aligning their units. See the [1.21.1](neoforge-1.21.1/NETWORK.md) and [26.1.2](neoforge-26.1.2/NETWORK.md) fixtures.
 
-### Network disk totals on Forge 1.12.2
+### Network disk totals on Forge 1.12.2 and 1.16.5
 
 | Task ID | Measurement across active drives of one network |
 |---|---|
@@ -98,6 +98,18 @@ Link an active network endpoint and leave the filter empty. Use a minimum of 100
 | `network_disk_percent` | Total contents divided by total capacity, rounded down to whole percent |
 
 Link the controller or an active node. Choose one disk tier. A repeated UUID counts once, conflicting readings invalidate the sample and zero capacity has no percentage. See the [legacy chapter and limits](forge-1.12.2/README.md#network-disks) and [server trial](docs/evidence/1.12.2/traffic.md).
+
+### Forge 1.16.5 external orders and network activity
+
+| Task | What counts |
+|---|---|
+| `processing_job` | One completed external item order, filtered by requested item |
+| `fluid_job` | One completed fluid order, filtered by requested fluid |
+| `wireless_users` | Players online in the active wireless item manager |
+| `imported_fluids` | Gross mB drained from sources over 20 completed ticks |
+| `exported_fluids` | Gross mB accepted by destinations over 20 completed ticks |
+
+A tracked return of 400 then 600 mB for one bucket of lava completes one order. A manual supplier can satisfy the pattern. Use a machine objective to prove manufacturing. The [Forge 1.16.5 server trial](docs/evidence/1.16.5/README.md) also measured `consumption` as actual FE debited over 20 completed ticks. Creative controllers bypass the debit. For network disk totals, filter by disk item and allow the network to rebuild after changing cables. The trial explicitly invalidated the graph.
 
 ### Per-drive readings
 

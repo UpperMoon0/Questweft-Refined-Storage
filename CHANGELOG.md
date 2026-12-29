@@ -2,6 +2,8 @@
 
 ## 0.0.1 · Unreleased
 
+- Documented Forge 1.16.5 external item and fluid orders, network disk totals, wireless sessions, fluid transfers and FE debits.
+
 - Added gross fluid transfer and actual energy use measurements on both NeoForge ports. See the [task matrix](docs/tasks.md).
 
 - Included the quest book logo and MIT license in each runtime JAR. Builds resolve the matching Core 0.0.1 from the NsTut Maven repository by default.
