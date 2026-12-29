@@ -1,4 +1,13 @@
 {
+  "questweft.metric.questweft_refined_storage.item_stock.unit": " items",
+  "questweft.metric.questweft_refined_storage.fluid_stock.unit": " mB",
+  "questweft.metric.questweft_refined_storage.disks.unit": " disks",
+  "questweft.metric.questweft_refined_storage.disk_percent.unit": "%",
+  "questweft.metric.questweft_refined_storage.jobs.unit": " jobs",
+  "questweft.metric.questweft_refined_storage.online.unit": " networks",
+  "questweft.metric.questweft_refined_storage.disks.low": "Insert the selected disk type into the linked drive.",
+  "questweft.metric.questweft_refined_storage.disk_percent.low": "Check the disk type and route more resources into the drive.",
+  "questweft.metric.questweft_refined_storage.item_stock.low": "Check the controller, disk space and importers.",
   "ftbquests.task.questweft_refined_storage.online": "Refined Storage · Storage network online",
   "ftbquests.task.questweft_refined_storage.online.threshold": "Target",
   "ftbquests.task.questweft_refined_storage.online.comparison": "Comparison",
