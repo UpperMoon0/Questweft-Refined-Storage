@@ -8,6 +8,8 @@ import dev.ftb.mods.ftbquests.quest.*;
 import dev.ftb.mods.ftbquests.quest.task.*;
 
 import net.minecraft.block.Block;
+import dev.nstut.questweft.api.EditorRules;
+import dev.nstut.questweft.api.Metrics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.MainMenuScreen;
 import net.minecraft.item.*;
@@ -80,7 +82,10 @@ public final class LegacyFactoryTest {
     static TeamData rs, unbound;
     static CrafterTile crafter;
     static int partial;
-    static boolean retried;
+    static boolean retried, saved, restored;
+    static int beforeRetry;
+    static com.refinedmods.refinedstorage.api.autocrafting.task.ICraftingTask request;
+    static TileEntity isolated;
     static Task job, work, intermediate;
 
     static void check(boolean ok, String msg) {
@@ -88,7 +93,7 @@ public final class LegacyFactoryTest {
     }
 
     static TeamData bind(ServerWorld level, TileEntity machine) throws Exception {
-        TeamData team = file.getData(UUID.randomUUID());
+        TeamData team = file.getData(new UUID(16, 3));
         Class<?> cl = Class.forName("dev.nstut.questweft.Bindings");
         java.lang.reflect.Method of =
                 cl.getDeclaredMethod("of", net.minecraft.server.MinecraftServer.class);
@@ -145,11 +150,12 @@ public final class LegacyFactoryTest {
             block(level, base.west(), "refinedstorage:1k_storage_block");
             block(level, base, "refinedstorage:creative_controller");
             placeRsFaces(level, base);
+            isolated = block(level, base.above(4), "refinedstorage:crafter");
             crafter = (CrafterTile) block(level, base.east(), "refinedstorage:crafter");
             crafter.getNode().getPatternInventory().setStackInSlot(0, pattern(Items.IRON_BLOCK));
             crafter.getNode().getPatternInventory().setStackInSlot(1, pattern(Items.IRON_INGOT));
             rs = bind(level, crafter);
-            unbound = file.getData(UUID.randomUUID());
+            unbound = file.getData(new UUID(16, 4));
             job = task("questweft_refined_storage:completed_job", "iron_nugget");
             intermediate = task("questweft_refined_storage:completed_job", "iron_ingot");
             work = task("questweft_refined_storage:internal_craft", "iron_nugget");
@@ -160,6 +166,14 @@ public final class LegacyFactoryTest {
             com.refinedmods.refinedstorage.api.network.INetwork network =
                     crafter.getNode().getNetwork();
             check(network != null, "network");
+            EditorRules.Rule disk = EditorRules.forMetric(new ResourceLocation(LegacyMetrics.ID, "disks"));
+            check(disk.problem("refinedstorage:1k_storage_disk").isEmpty()
+                    && disk.problem("minecraft:iron_ingot").equals("questweft.editor.disk")
+                    && !disk.problem("").isEmpty(), "Disk target filter");
+            ResourceLocation online = new ResourceLocation(LegacyMetrics.ID, "online");
+            Metrics.Result<Object> offline = Metrics.inspect(() -> Metrics.identity(online, isolated));
+            check(offline.value() == null && offline.reason() == Metrics.Failure.NETWORK, "Missing offline reason");
+            check(Metrics.identity(online, crafter) == network, "Connected network unavailable");
             check(
                     network.insertItem(new ItemStack(Items.IRON_BLOCK), 1, Action.PERFORM)
                             .isEmpty(),
@@ -185,14 +199,33 @@ public final class LegacyFactoryTest {
                         network.insertItem(new ItemStack(Items.IRON_BLOCK), 1, Action.PERFORM)
                                 .isEmpty(),
                         "Retry input rejected");
-                check(
-                        manager.request(crafter, new ItemStack(Items.IRON_NUGGET), 81) != null,
-                        "Retry rejected");
+                beforeRetry = network.extractItem(new ItemStack(Items.IRON_NUGGET), 256, Action.SIMULATE).getCount();
+                request = manager.request(crafter, new ItemStack(Items.IRON_NUGGET), 81);
+                check(request != null, "Retry rejected");
                 retried = true;
                 System.out.println("QUESTWEFT_RS_16_RETRY partial=" + partial);
             }
         }
+        if (retried && !restored && rs.getProgress(work) > partial) {
+            com.refinedmods.refinedstorage.api.autocrafting.ICraftingManager manager =
+                    crafter.getNode().getNetwork().getCraftingManager();
+            if (!saved) {
+                check(rs.getProgress(work) < partial + 9 && rs.getProgress(job) == 0,
+                        "Expected a partial retry without order credit");
+                manager.readFromNbt(manager.writeToNbt(new CompoundNBT()));
+                saved = true;
+            } else if (manager.getTask(request.getId()) != request) {
+                check(manager.getTask(request.getId()) != null && manager.getTasks().size() == 1,
+                        "Active order lost or duplicated on reload");
+                restored = true;
+                System.out.println("QUESTWEFT_RS_16_ACTIVE_ORDER_RESTORED");
+            }
+        }
         if (tick == 420) {
+            com.refinedmods.refinedstorage.api.network.INetwork network = crafter.getNode().getNetwork();
+            check(restored && network.getCraftingManager().getTasks().isEmpty(), "Incomplete order reload");
+            check(network.extractItem(new ItemStack(Items.IRON_NUGGET), 256, Action.SIMULATE).getCount() == beforeRetry + 81,
+                    "Wrong physical output after reload");
             check(
                     retried
                             && rs.getProgress(work) == 9 + partial

@@ -8,6 +8,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.registries.ForgeRegistries;
 import dev.nstut.questweft.api.Metrics;
+import dev.nstut.questweft.api.Metrics.Failure;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -31,23 +32,26 @@ public final class LegacyMetrics {
     }
 
     private static void register() {
+        ProviderRules.register();
         dev.nstut.questweft.api.Processing.register(ID + ":internal_craft", "minecraft:item/quartz");
         dev.nstut.questweft.api.Processing.register(ID + ":completed_job", "minecraft:item/quartz");
         Metrics.register(ID + ":item_stock", "minecraft:item/iron_ingot", (tile, filter) -> {
             INetwork net = network(tile);
-            if (net == null || !StockFilter.item(filter)) return -1;
+            if (net == null) return -1;
+            if (!StockFilter.item(filter)) return Metrics.unavailable(Failure.FILTER);
             Item item = ForgeRegistries.ITEMS.containsKey(new ResourceLocation(filter))
                     ? ForgeRegistries.ITEMS.getValue(new ResourceLocation(filter)) : null;
-            if (item == null) return -1;
+            if (item == null) return Metrics.unavailable(Failure.FILTER);
             ItemStack query = new ItemStack(item);
             return net.getItemStorageCache().getList().getCount(query);
         }, LegacyMetrics::network);
         Metrics.register(ID + ":fluid_stock", "minecraft:item/water_bucket", (tile, filter) -> {
             INetwork net = network(tile);
-            if (net == null || !StockFilter.fluid(filter)) return -1;
+            if (net == null) return -1;
+            if (!StockFilter.fluid(filter)) return Metrics.unavailable(Failure.FILTER);
             net.minecraft.fluid.Fluid fluid = ForgeRegistries.FLUIDS.containsKey(new ResourceLocation(filter))
                     ? ForgeRegistries.FLUIDS.getValue(new ResourceLocation(filter)) : null;
-            if (fluid == null) return -1;
+            if (fluid == null) return Metrics.unavailable(Failure.FILTER);
             FluidStack query = new FluidStack(fluid, 1);
             return net.getFluidStorageCache().getList().getCount(query);
         }, LegacyMetrics::network);
@@ -65,9 +69,9 @@ public final class LegacyMetrics {
             INetwork net = network(tile);
             if (net == null) return -1;
             if (filter.isEmpty()) return net.getCraftingManager().getPatterns().size();
-            if (!StockFilter.item(filter)) return -1;
+            if (!StockFilter.item(filter)) return Metrics.unavailable(Failure.FILTER);
             ResourceLocation id = new ResourceLocation(filter);
-            if (!ForgeRegistries.ITEMS.containsKey(id)) return -1;
+            if (!ForgeRegistries.ITEMS.containsKey(id)) return Metrics.unavailable(Failure.FILTER);
             Item item = ForgeRegistries.ITEMS.getValue(id);
             return net.getCraftingManager().getPatterns().stream()
                     .filter(pattern -> pattern.getOutputs().stream().anyMatch(stack -> stack.getItem() == item)).count();
@@ -83,9 +87,9 @@ public final class LegacyMetrics {
             INetwork net = network(tile);
             if (net == null) return -1;
             if (!filter.isEmpty() && (!StockFilter.item(filter)
-                    || !ForgeRegistries.ITEMS.containsKey(new ResourceLocation(filter)))) return -1;
+                    || !ForgeRegistries.ITEMS.containsKey(new ResourceLocation(filter)))) return Metrics.unavailable(Failure.FILTER);
             Item item = filter.isEmpty() ? null : ForgeRegistries.ITEMS.getValue(new ResourceLocation(filter));
-            if (!filter.isEmpty() && item == null) return -1;
+            if (!filter.isEmpty() && item == null) return Metrics.unavailable(Failure.FILTER);
             return SAMPLES.get(net, tile.getLevel().getGameTime(), "jobs/" + filter,
                     () -> JobRequests.count(net.getCraftingManager().getTasks(), item, task -> {
                         ItemStack stack = task.getRequested().getItem();
@@ -106,10 +110,12 @@ public final class LegacyMetrics {
         if (!(node instanceof DiskDriveNetworkNode)) return -1;
         DiskDriveNetworkNode drive = (DiskDriveNetworkNode)node;
 
-        if (!StockFilter.item(filter)) return -1;
+        if (!StockFilter.item(filter)) return Metrics.unavailable(Failure.FILTER);
         ResourceLocation id = new ResourceLocation(filter);
-        if (!ForgeRegistries.ITEMS.containsKey(id)) return -1;
+        if (!ForgeRegistries.ITEMS.containsKey(id)) return Metrics.unavailable(Failure.FILTER);
         Item type = ForgeRegistries.ITEMS.getValue(id);
+        if (!(type instanceof com.refinedmods.refinedstorage.api.storage.disk.IStorageDiskProvider))
+            return Metrics.unavailable(Failure.FILTER);
         long installed = 0, used = 0, capacity = 0;
         for (int slot = 0; slot < drive.getDisks().getSlots(); slot++) {
             ItemStack stack = drive.getDisks().getStackInSlot(slot);
@@ -133,10 +139,10 @@ public final class LegacyMetrics {
         INetwork net = API.instance().getNetworkManager(world).getNetwork(tile.getBlockPos());
         if (net == null) {
             INetworkNode node = API.instance().getNetworkNodeManager(world).getNode(tile.getBlockPos());
-            if (node == null || !node.isActive()) return null;
+            if (node == null || !node.isActive()) return Metrics.absent(Failure.NETWORK);
             net = node.getNetwork();
         }
-        return net != null && net.canRun() ? net : null;
+        return net != null && net.canRun() ? net : Metrics.absent(Failure.NETWORK);
     }
 
     private static final TickSamples<INetwork> SAMPLES = new TickSamples<>();
@@ -144,7 +150,8 @@ public final class LegacyMetrics {
     private static void shared(String name, java.util.function.ToLongFunction<INetwork> probe) {
         Metrics.register(ID + ":" + name, "minecraft:item/redstone", (tile, filter) -> {
             INetwork net = network(tile);
-            return filter.isEmpty() && net != null
+            if (!filter.isEmpty()) return Metrics.unavailable(Failure.FILTER);
+            return net != null
                     ? SAMPLES.get(net, tile.getLevel().getGameTime(), name, () -> probe.applyAsLong(net)) : -1;
         }, LegacyMetrics::network);
     }
