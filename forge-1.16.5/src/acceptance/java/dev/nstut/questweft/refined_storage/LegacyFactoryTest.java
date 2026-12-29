@@ -8,6 +8,14 @@ import dev.ftb.mods.ftbquests.quest.*;
 import dev.ftb.mods.ftbquests.quest.task.*;
 
 import net.minecraft.block.Block;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
+import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraft.fluid.Fluids;
+import net.minecraft.util.Direction;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import dev.nstut.questweft.api.EditorRules;
 import dev.nstut.questweft.api.Metrics;
 import net.minecraft.client.Minecraft;
@@ -148,12 +156,32 @@ public final class LegacyFactoryTest {
             System.out.println("Starting factory " + pos);
             BlockPos base = pos.south(3);
             block(level, base.west(), "refinedstorage:1k_storage_block");
-            block(level, base, "refinedstorage:creative_controller");
+            origin = base;
+            com.refinedmods.refinedstorage.tile.ControllerTile controller =
+                    (com.refinedmods.refinedstorage.tile.ControllerTile) block(level, base, "refinedstorage:controller");
+            controller.getNetwork().getEnergyStorage().receiveEnergy(100000, false);
+            block(level, base.below(), "refinedstorage:64k_fluid_storage_block");
+            block(level, base.west(2), "refinedstorage:cable");
+            installDisk(level, base.west(4), 7);
+            installDisk(level, base.west(3), 8);
             placeRsFaces(level, base);
             isolated = block(level, base.above(4), "refinedstorage:crafter");
             crafter = (CrafterTile) block(level, base.east(), "refinedstorage:crafter");
             crafter.getNode().getPatternInventory().setStackInSlot(0, pattern(Items.IRON_BLOCK));
             crafter.getNode().getPatternInventory().setStackInSlot(1, pattern(Items.IRON_INGOT));
+            BlockPos destination = crafter.getBlockPos().relative(crafter.getNode().getDirection());
+            check(level.isEmptyBlock(destination), "Crafter needs an empty output face");
+            external = (net.minecraft.inventory.IInventory) block(level, destination, "minecraft:barrel");
+            for (int i = 0; i < 2; i++) {
+                ItemStack pattern = pattern(i == 0 ? Items.SAND : Items.COBBLESTONE);
+                PatternItem.setProcessing(pattern, true);
+                if (i == 0) PatternItem.setOutputSlot(pattern, 0, new ItemStack(Items.GLASS));
+                else PatternItem.setFluidOutputSlot(pattern, 0, new FluidStack(Fluids.LAVA, 1000));
+                crafter.getNode().getPatternInventory().setStackInSlot(2 + i, pattern);
+            }
+            externalJob = task("questweft_refined_storage:processing_job", "glass");
+            fluidJob = task("questweft_refined_storage:fluid_job", "lava");
+            glassInternal = task("questweft_refined_storage:internal_craft", "glass");
             rs = bind(level, crafter);
             unbound = file.getData(new UUID(16, 4));
             job = task("questweft_refined_storage:completed_job", "iron_nugget");
@@ -162,6 +190,43 @@ public final class LegacyFactoryTest {
             file.refreshIDMap();
         }
         checkRsFaces(level);
+        if (tick == 120 || tick == 140 || tick == 155 || tick == 175) {
+            com.refinedmods.refinedstorage.api.network.INetwork net = crafter.getNode().getNetwork();
+            if (tick == 120) energy = net.getEnergyStorage().getEnergyStored();
+            if (tick == 140) {
+                long use = Traffic.energyRead(net);
+                System.out.println("RS_ENERGY actual=" + use + " controller=" + (energy - net.getEnergyStorage().getEnergyStored()));
+                check(use > 0 && use == energy - net.getEnergyStorage().getEnergyStored(), "Energy usage");
+                level.removeBlock(origin.west(2), false);
+            } else {
+                String filter = "refinedstorage:1k_storage_disk";
+                long drives = LegacyMetrics.networkDisks(net, filter, "disks");
+                System.out.println("RS_DISKS tick=" + tick + " connected=" + drives);
+                check(drives == (tick == 155 ? 0 : 2), "Disk topology");
+                if (tick == 155) {
+                    block(level, origin.west(2), "refinedstorage:cable");
+                    net.getNodeGraph().invalidate(Action.PERFORM, level, origin);
+                }
+            }
+        }
+        if (tick == 220) {
+            placeRsFaces(level, origin);
+            sourceTank = tank(level, origin.north().above());
+            sinkTank = tank(level, origin.south().above());
+            ingest.getNode().setType(com.refinedmods.refinedstorage.tile.config.IType.FLUIDS);
+            eject.getNode().setType(com.refinedmods.refinedstorage.tile.config.IType.FLUIDS);
+            crafter.getNode().getNetwork().getNodeGraph().invalidate(Action.PERFORM, level, origin);
+            eject.getNode().getFluidFilters().setFluid(0, new FluidStack(Fluids.WATER, 1000));
+        }
+        if (tick == 290) moveFluid(
+                () -> { for (int i = 0; i < 128; i++) ingest.getNode().update(); },
+                () -> { for (int i = 0; i < 128; i++) eject.getNode().update(); });
+        if (tick == 292 || tick == 312) {
+            com.refinedmods.refinedstorage.api.network.INetwork net = crafter.getNode().getNetwork();
+            long in = Traffic.fluidRead(net, true), out = Traffic.fluidRead(net, false);
+            System.out.println("RS_FLUID tick=" + tick + " input=" + in + " output=" + out);
+            check(in == (tick == 292 ? 1300 : 0) && in == out && Traffic.read(net, true) == 0, "Fluid totals");
+        }
         if (tick == 80) {
             com.refinedmods.refinedstorage.api.network.INetwork network =
                     crafter.getNode().getNetwork();
@@ -237,7 +302,50 @@ public final class LegacyFactoryTest {
             check(
                     unbound.getProgress(work) == 0 && unbound.getProgress(job) == 0,
                     "Other team credited");
+        }
+        if (tick >= 425 && tick <= 600) {
+            com.refinedmods.refinedstorage.api.network.INetwork net = crafter.getNode().getNetwork();
+            com.refinedmods.refinedstorage.api.autocrafting.ICraftingManager manager = net.getCraftingManager();
+            if (tick == 425) {
+                check(net.insertItem(new ItemStack(Items.SAND), 1, Action.PERFORM).isEmpty(), "Sand rejected");
+                check(manager.request(crafter, new ItemStack(Items.GLASS), 1) != null, "External job rejected");
+            }
+            if (!glassSent && external.getItem(0).getItem() == Items.SAND) {
+                check(rs.getProgress(externalJob) == 0, "Order credited at dispatch");
+                external.removeItem(0, 1);
+                check(net.insertItemTracked(new ItemStack(Items.GLASS), 1).isEmpty(), "Glass rejected");
+                glassSent = true;
+            }
+            if (tick == 505) {
+                check(glassSent && rs.getProgress(externalJob) == 1 && rs.getProgress(glassInternal) == 0,
+                        "External pattern attribution");
+                System.out.println("RS_EXTERNAL supplied=1 job=1 manufactured=0");
+                check(net.insertItem(new ItemStack(Items.COBBLESTONE), 1, Action.PERFORM).isEmpty(), "Stone rejected");
+                check(manager.request(crafter, new FluidStack(Fluids.LAVA, 1000), 1000) != null, "Fluid job rejected");
+            }
+            if (!lavaSent && external.getItem(0).getItem() == Items.COBBLESTONE) {
+                external.removeItem(0, 1);
+                check(net.insertFluidTracked(new FluidStack(Fluids.LAVA, 400), 400).isEmpty(), "Partial lava rejected");
+                lavaSent = true;
+                finishLava = tick + 8;
+            }
+            if (tick == finishLava) {
+                check(rs.getProgress(fluidJob) == 0, "Partial fluid credited");
+                check(net.insertFluidTracked(new FluidStack(Fluids.LAVA, 600), 600).isEmpty(), "Lava retry rejected");
+            }
+        }
+        if (tick == 600) {
+            check(lavaSent && rs.getProgress(fluidJob) == 1 && rs.getProgress(externalJob) == 1
+                    && unbound.getProgress(externalJob) == 0 && unbound.getProgress(fluidJob) == 0,
+                    "External or fluid credit");
+            System.out.println("RS_FLUID_JOB supplied=400+600 job=1 other=0");
             System.out.println("QUESTWEFT_REFINED_STORAGE_16_OK");
+            if (Boolean.getBoolean("questweft.verifyExample")) {
+                verifyExample(0x0000000000B21611L, "internal_craft", 9, rs, unbound);
+                verifyExample(0x0000000000B21612L, "completed_job", 1, rs, unbound);
+                verifyExample(0x0000000000B21613L, "processing_job", 1, rs, unbound);
+                verifyExample(0x0000000000B21614L, "fluid_job", 1, rs, unbound);
+            }
             passed = true;
         }
     }
@@ -310,5 +418,70 @@ public final class LegacyFactoryTest {
                 level.removeBlock(eject.getBlockPos(), false);
             } else System.out.println("QUESTWEFT_RS_FACE_16_OK");
         }
+    }
+
+    static void verifyExample(long id, String type, int count, TeamData owner, TeamData other) {
+        Task loaded = file.getTask(id);
+        check(loaded != null && loaded.getType().id.equals(new ResourceLocation(LegacyMetrics.ID, type)),
+                "Missing imported task " + type);
+        check(owner.getProgress(loaded) == count && owner.isCompleted(loaded)
+                && other.getProgress(loaded) == 0, "Imported task credit " + type + " " + owner.getProgress(loaded));
+        System.out.println("EXAMPLE " + loaded.getCodeString() + " " + type + " progress=" + count + " other=0");
+    }
+
+    static final class Tank extends net.minecraft.tileentity.BarrelTileEntity {
+        final FluidTank fluid = new FluidTank(1000);
+        final LazyOptional<FluidTank> access = LazyOptional.of(() -> fluid);
+
+        @Override public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction face) {
+            if (cap == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY) return access.cast();
+            return super.getCapability(cap, face);
+        }
+    }
+
+    static FluidTank sourceTank, sinkTank;
+    static FluidTank tank(ServerWorld level, BlockPos pos) {
+        block(level, pos, "minecraft:barrel");
+        level.removeBlockEntity(pos);
+        Tank holder = new Tank();
+        level.setBlockEntity(pos, holder);
+        return holder.fluid;
+    }
+
+    static void moveFluid(Runnable pull, Runnable send) {
+        sourceTank.fill(new FluidStack(Fluids.WATER, 1000), FluidAction.EXECUTE);
+        sinkTank.fill(new FluidStack(Fluids.WATER, 1000), FluidAction.EXECUTE);
+        pull.run();
+        check(sourceTank.isEmpty(), "Fluid import " + sourceTank.getFluidAmount());
+        send.run();
+        check(sinkTank.getFluidAmount() == 1000, "Full destination");
+        sinkTank.drain(200, FluidAction.EXECUTE);
+        send.run();
+        check(sinkTank.getFluidAmount() == 1000, "Partial fluid export " + sinkTank.getFluidAmount());
+        sinkTank.drain(1000, FluidAction.EXECUTE);
+        send.run();
+        check(sinkTank.getFluidAmount() == 800, "Retry fluid export " + sinkTank.getFluidAmount());
+        sourceTank.fill(sinkTank.drain(300, FluidAction.EXECUTE), FluidAction.EXECUTE);
+        pull.run();
+        send.run();
+        check(sinkTank.getFluidAmount() == 800 && sourceTank.isEmpty(), "Fluid circulation");
+    }
+
+    static Task externalJob, fluidJob, glassInternal;
+    static net.minecraft.inventory.IInventory external;
+    static boolean glassSent, lavaSent;
+    static int finishLava;
+    static BlockPos origin;
+    static int energy;
+    static void installDisk(ServerWorld level, BlockPos pos, int index) {
+        com.refinedmods.refinedstorage.tile.DiskDriveTile drive =
+                (com.refinedmods.refinedstorage.tile.DiskDriveTile) block(level, pos, "refinedstorage:disk_drive");
+        ItemStack stack = new ItemStack(Registry.ITEM.get(new ResourceLocation("refinedstorage:1k_storage_disk")));
+        com.refinedmods.refinedstorage.item.StorageDiskItem item = (com.refinedmods.refinedstorage.item.StorageDiskItem) stack.getItem();
+        com.refinedmods.refinedstorage.api.IRSAPI api = com.refinedmods.refinedstorage.apiimpl.API.instance();
+        UUID id = new UUID(16, index);
+        api.getStorageDiskManager(level).set(id, api.createDefaultItemDisk(level, item.getCapacity(stack), null));
+        item.setId(stack, id);
+        check(drive.getNode().getDisks().insertItem(0, stack, false).isEmpty(), "Disk rejected");
     }
 }

@@ -14,6 +14,25 @@ import java.util.WeakHashMap;
 /** One bounded history per moving device. Active graph membership determines attribution. */
 public final class Traffic {
     private static final Map<INetworkNode, TransferWindow> WINDOWS = new WeakHashMap<>();
+    private static final Map<INetworkNode, TransferWindow> FLUIDS = new WeakHashMap<>();
+    private static final Map<INetwork, TransferWindow> ENERGY = new WeakHashMap<>();
+
+    public static void energy(INetwork network, int delta) {
+        if (delta > 0) ENERGY.computeIfAbsent(network, n -> new TransferWindow())
+                .add(network, network.getWorld().getGameTime(), delta);
+    }
+
+    static long energyRead(INetwork network) {
+        TransferWindow history = ENERGY.get(network);
+        return history == null ? 0 : history.read(network, network.getWorld().getGameTime());
+    }
+
+    public static void fluid(INetworkNode node, int offered, int moved) {
+        if (moved <= 0 || moved > offered || node.getNetwork() == null || !node.isActive()) return;
+        FLUIDS.computeIfAbsent(node, key -> new TransferWindow())
+                .add(node.getNetwork(), node.getWorld().getGameTime(), moved);
+    }
+
     private Traffic() {}
 
     public static ItemStack accept(INetwork network, ItemStack stack, int size, INetworkNode node) {
@@ -36,12 +55,20 @@ public final class Traffic {
     }
 
     static long read(INetwork network, boolean inbound) {
+        return total(network, inbound, WINDOWS);
+    }
+
+    static long fluidRead(INetwork network, boolean inbound) {
+        return total(network, inbound, FLUIDS);
+    }
+
+    private static long total(INetwork network, boolean inbound, Map<INetworkNode, TransferWindow> windows) {
         long total = 0;
         for (com.refinedmods.refinedstorage.api.network.INetworkNodeGraphEntry entry : network.getNodeGraph().all()) {
             INetworkNode node = entry.getNode();
             if (node.getNetwork() != network || !node.isActive()
                     || !(inbound ? node instanceof ImporterNetworkNode : node instanceof ExporterNetworkNode)) continue;
-            TransferWindow history = WINDOWS.get(node);
+            TransferWindow history = windows.get(node);
             if (history == null) continue;
             long count = history.read(network, node.getWorld().getGameTime());
             if (count < 0 || count > Long.MAX_VALUE - total) return -1;

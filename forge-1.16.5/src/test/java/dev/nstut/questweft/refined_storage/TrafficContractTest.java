@@ -25,7 +25,7 @@ class TrafficContractTest {
     }
 
     @Test void redirectsWrapOnlyThePinnedCallsAndPreserveTheirDescriptors() throws Exception {
-        for (String mixin : new String[]{"ImportTraffic", "ExportTraffic"}) {
+        for (String mixin : new String[]{"ImportTraffic", "ExportTraffic", "FluidImport", "FluidExport", "EnergyUse"}) {
             ClassNode hook = read("mixin/" + mixin);
             AnnotationNode annotation = hook.invisibleAnnotations.stream()
                     .filter(a -> a.desc.endsWith("/Mixin;")).findFirst().get();
@@ -54,7 +54,10 @@ class TrafficContractTest {
                             assertEquals(expected, handler.desc);
                         }
                     }
-                    assertEquals(ordinal == null ? 1 : ordinal + 1, matches, target);
+                    int required = (Integer)value(redirect, "require");
+                    assertTrue(required > 0);
+                    assertEquals(required, value(redirect, "allow"));
+                    assertEquals(ordinal == null ? required : ordinal + required, matches, target);
                     redirects++;
                 }
             }

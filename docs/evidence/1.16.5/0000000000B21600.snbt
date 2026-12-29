@@ -1,0 +1,115 @@
+{
+	id: "0000000000B21600"
+	group: ""
+	order_index: 1
+	filename: "0000000000B21600"
+	title: "Refined Storage orders"
+	default_quest_shape: ""
+	default_hide_dependency_lines: false
+	quests: [
+		{
+			title: "Small change"
+			x: 0.0d
+			y: 0.0d
+			description: ["Link a Crafter with patterns for converting iron blocks to ingots and ingots to nuggets. Craft 81 nuggets through that Crafter. Each operation makes nine."]
+			id: "0000000000B21601"
+			tasks: [{
+				id: "0000000000B21611"
+				type: "questweft_refined_storage:internal_craft"
+				scope: "LINKED"
+				aggregation: "SUM"
+				dimension: ""
+				radius: 16
+				corners: ""
+				renew: false
+				window: 0
+				sustain: 0
+				batches: 1
+				consecutive: false
+				best: false
+				recipe: ""
+				input: ""
+				output: "minecraft:iron_nugget"
+				count: 9L
+			}]
+		}
+		{
+			title: "One whole order"
+			x: 3.0d
+			y: 0.0d
+			description: ["Request 81 iron nuggets as a single order. A cancelled order does not count, even if some nuggets were made."]
+			id: "0000000000B21602"
+			tasks: [{
+				id: "0000000000B21612"
+				type: "questweft_refined_storage:completed_job"
+				scope: "LINKED"
+				aggregation: "SUM"
+				dimension: ""
+				radius: 16
+				corners: ""
+				renew: false
+				window: 0
+				sustain: 0
+				batches: 1
+				consecutive: false
+				best: false
+				recipe: ""
+				input: ""
+				output: "minecraft:iron_nugget"
+				count: 1L
+			}]
+		}
+		{
+			title: "A clearer view"
+			x: 6.0d
+			y: 0.0d
+			description: ["Place the linked Crafter facing a barrel. Encode a processing pattern from one sand to one glass. Request glass, take the sand and smelt it. Return the glass through an Importer."]
+			id: "0000000000B21603"
+			tasks: [{
+				id: "0000000000B21613"
+				type: "questweft_refined_storage:processing_job"
+				scope: "LINKED"
+				aggregation: "SUM"
+				dimension: ""
+				radius: 16
+				corners: ""
+				renew: false
+				window: 0
+				sustain: 0
+				batches: 1
+				consecutive: false
+				best: false
+				recipe: ""
+				input: ""
+				output: "minecraft:glass"
+				count: 1L
+			}]
+		}
+		{
+			title: "Lava exchange"
+			x: 9.0d
+			y: 0.0d
+			description: ["Encode a processing pattern from one cobblestone to 1,000 mB of lava. Request one bucket through the Fluid Grid. Take the dispatched cobblestone and return lava through a fluid Importer. The network needs fluid storage."]
+			id: "0000000000B21604"
+			tasks: [{
+				id: "0000000000B21614"
+				type: "questweft_refined_storage:fluid_job"
+				scope: "LINKED"
+				aggregation: "SUM"
+				dimension: ""
+				radius: 16
+				corners: ""
+				renew: false
+				window: 0
+				sustain: 0
+				batches: 1
+				consecutive: false
+				best: false
+				recipe: ""
+				input: ""
+				output: "minecraft:lava"
+				count: 1L
+			}]
+		}
+	]
+}
