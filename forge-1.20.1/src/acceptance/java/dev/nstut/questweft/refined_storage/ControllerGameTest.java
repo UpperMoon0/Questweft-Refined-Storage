@@ -6,6 +6,7 @@ import com.refinedmods.refinedstorage.blockentity.CrafterBlockEntity;
 import com.refinedmods.refinedstorage.item.PatternItem;
 import dev.ftb.mods.ftbquests.quest.*;
 import dev.ftb.mods.ftbquests.quest.task.TaskTypes;
+import dev.nstut.questweft.api.EditorRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -51,6 +52,10 @@ public class ControllerGameTest {
     }
 
     private static void monitorController(GameTestHelper test) {
+        var rule = EditorRules.forMetric(ResourceLocation.parse("questweft_refined_storage:disks"));
+        test.assertTrue(rule.problem("refinedstorage:1k_storage_disk").isEmpty(), "Valid disk target rejected");
+        test.assertTrue(rule.problem("minecraft:iron_ingot").equals("questweft.editor.disk"), "Invalid disk target accepted");
+        test.assertTrue(rule.problem("refinedstorage:1k_storage_disk@up").equals("questweft.editor.unsided"), "Side accepted");
         var level = test.getLevel();
         var pos = new BlockPos(1, 1, 1);
         var storage = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("refinedstorage:1k_storage_block")).orElseThrow();
