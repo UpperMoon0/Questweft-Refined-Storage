@@ -2,6 +2,8 @@
 
 ## 0.0.1 · Unreleased
 
+- Added gross fluid transfer and actual energy use measurements on both NeoForge ports. See the [task matrix](docs/tasks.md).
+
 - Included the quest book logo and MIT license in each runtime JAR. Builds resolve the matching Core 0.0.1 from the NsTut Maven repository by default.
 
 - Added four [network disk objectives](forge-1.12.2/README.md#network-disks) for Forge 1.12.2, including a chapter loaded by the dedicated-server trial.

@@ -78,6 +78,16 @@ Use the namespace `questweft_refined_storage`. Item stock and patterns require a
 | `disk_used` | Used disk space by type |
 | `disk_percent` | Disk utilization by type (%) |
 
+### Fluid and energy activity on NeoForge
+
+| Task ID | Total over the previous 20 complete ticks |
+|---|---|
+| `imported_fluid` | Gross fluid accepted through active importers (mB) |
+| `exported_fluid` | Gross fluid accepted through active exporters (mB) |
+| `consumption` | Energy actually drawn from the network (FE) |
+
+Link an active network endpoint and leave the filter empty. Use a minimum of 1000 on fluid export for one bucket in a rolling second at 20 TPS. Circulation counts again. Removing an exporter removes its contribution. Compare actual energy extraction with configured demand in FE per tick only after aligning their units. See the [1.21.1](neoforge-1.21.1/NETWORK.md) and [26.1.2](neoforge-26.1.2/NETWORK.md) fixtures.
+
 ### Network disk totals on Forge 1.12.2
 
 | Task ID | Measurement across active drives of one network |

@@ -13,7 +13,10 @@ Each column represents one loader build. See [dependency pins and testing status
 | `imported_items`, `exported_items` | Yes | Yes | Yes | Yes | Yes |
 | `completed_job` | Yes | Yes | Yes | Yes | Yes |
 | `network_disks`, `network_disk_capacity`, `network_disk_used`, `network_disk_percent` | Yes | No | No | No | No |
-| Total | 27 | 23 | 23 | 23 | 23 |
+| `imported_fluid`, `exported_fluid`, `consumption` | No | No | No | Yes | Yes |
+| Total | 27 | 23 | 23 | 26 | 26 |
+
+For fluid and FE examples see [NeoForge 1.21.1](../neoforge-1.21.1/NETWORK.md) and [NeoForge 26.1.2](../neoforge-26.1.2/NETWORK.md). The fluid tests used controlled endpoints. Test your own tanks separately.
 
 NeoForge 1.21.1 uses Refined Storage 2.0.13. NeoForge 26.1.2 uses 3.5.0.
 
