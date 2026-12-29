@@ -108,6 +108,24 @@ public final class TrafficTrial {
             RSItems.STORAGE_DISK.onUpdate(stack, world, builder, 0, false);
             check(drive.getDisks().insertItem(0, stack, false).isEmpty(), "disk");
         }
+        check(read("network_disks", disk) == 2, "imported network objective");
+        TileEntity controller = target;
+        target = world.getTileEntity(ROOT.north());
+        for (String prefix : new String[]{"", "network_"}) {
+            for (String name : new String[]{"disks", "disk_capacity", "disk_used", "disk_percent"}) {
+                String key = prefix + name;
+                for (String invalid : new String[]{"minecraft:diamond", "refinedstorage:storage_disk@5",
+                        "refinedstorage:fluid_storage_disk@9", "refinedstorage:storage_disk@north", ""}) {
+                    long value = read(key, invalid);
+                    check(value == -1, key + " invalid " + invalid + " returned " + value);
+                }
+                long absent = read(key, "refinedstorage:storage_disk@0");
+                check(absent == (name.equals("disk_percent") ? -1 : 0), key + " valid absent tier");
+                System.out.println("TRIAL filter=" + key + " rejected=5 validAbsent=" + absent);
+            }
+        }
+        check(read("disks", disk) == 1 && read("disk_capacity", disk) == 4000, "local totals");
+        target = controller;
         long count = read("network_disks", disk), capacity = read("network_disk_capacity", disk);
         System.out.println("TRIAL disks=" + count + " capacity=" + capacity);
         check(count == 2 && capacity == 8000 && read("network_disks", "refinedstorage:storage_disk@0") == 0,

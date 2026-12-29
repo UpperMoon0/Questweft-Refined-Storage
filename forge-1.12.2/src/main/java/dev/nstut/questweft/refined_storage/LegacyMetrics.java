@@ -136,14 +136,13 @@ public final class LegacyMetrics {
     }
 
     private static long disks(TileEntity tile, String filter, String metric) {
-        if (network(tile) == null || !(tile instanceof INetworkNodeProxy)) return -1;
+        // Malformed filters must never satisfy EXACT 0 or MAXIMUM goals.
+        if (!StockFilter.disk(filter) || network(tile) == null || !(tile instanceof INetworkNodeProxy)) return -1;
         INetworkNode node = ((INetworkNodeProxy<?>)tile).getNode();
         if (!(node instanceof NetworkNodeDiskDrive)) return -1;
         NetworkNodeDiskDrive drive = (NetworkNodeDiskDrive)node;
         int metadata = StockFilter.metadata(filter);
-        if (metadata < 0) return -1;
         filter = filter.split("@", -1)[0];
-        if (!StockFilter.item(filter)) return -1;
         ResourceLocation id = new ResourceLocation(filter);
         if (!ForgeRegistries.ITEMS.containsKey(id)) return -1;
         Item type = ForgeRegistries.ITEMS.getValue(id);

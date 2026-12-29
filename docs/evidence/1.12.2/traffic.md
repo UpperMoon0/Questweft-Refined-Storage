@@ -28,3 +28,11 @@ Every committed item appears in the next 20 completed-tick windows. Summing each
 [CraftCredit](../../../forge-1.12.2/src/main/java/dev/nstut/questweft/refined_storage/CraftCredit.java) requires an internal final pattern and requested item. Neither a processing pattern nor an item appearing in storage proves which external recipe ran. The current hook excludes fluid job completion. `INetwork.getEnergyUsage()` is reported as demand. Actual FE debits and wireless client sessions are not measured. Fluid buses, external storage attribution, nested or cancelled jobs, active crafter replacement, interrupted buffers and split/merge continuity remain unverified here.
 
 See the [separate active-job restart and shared destination evidence](https://github.com/UpperMoon0/Questweft/blob/8e92c79/docs/evidence/1.12.2/storage.md) for the previous build. This run did not replay those jobs, force chunk unloads or test rival player bindings.
+
+## Invalid disk filters and zero thresholds
+
+The follow-up to `7889e2c` passed 18 JVM tests on the same dependency pins and repeated the dedicated trial with extra assertions. [Control and fixed binaries](disk-filters.txt) use the same test mod and Questweft core. The control produced a local disk count of zero for `minecraft:diamond` on a drive containing a valid 4k disk. This could satisfy an exact-zero condition.
+
+The current run requires all four local and four network disk probes to return -1 for each of five invalid selectors. They are a diamond, an item disk at tier 5, a fluid disk at tier 9, the nonnumeric tier `north` and a blank filter. All 40 checks passed. Each probe also received a valid absent tier. Count, usage and capacity returned zero. Fill returned -1 because there was no positive capacity. The occupied tier still reported one disk and 4,000 capacity locally, two disks and 8,000 capacity across the network.
+
+The test exercises the registered probes directly. The Forge core's `Condition.progress` returns zero progress for a negative reading before evaluating the comparison. The trial did not submit an exact-zero quest as a player.

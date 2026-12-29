@@ -12,6 +12,17 @@ public class StockFilterTest {
         org.junit.Assert.assertFalse(StockFilter.disk("refinedstorage:storage_disk@north"));
     }
 
+    @Test public void onlyValidDiskFiltersMayReportZero() {
+        for (String key : new String[]{"refinedstorage:storage_disk", "refinedstorage:fluid_storage_disk"}) {
+            assertTrue(StockFilter.disk(key));
+            for (int tier = 0; tier <= 4; tier++) assertTrue(StockFilter.disk(key + "@" + tier));
+            for (String invalid : new String[]{"@", "@-1", "@5", "@32767", "@0@1", "@north", "@ 1"})
+                assertFalse(invalid, StockFilter.disk(key + invalid));
+        }
+        assertFalse(StockFilter.disk("minecraft:diamond"));
+        assertFalse(StockFilter.disk(""));
+    }
+
     @Test public void rejectAmbiguousItems() {
         assertTrue(StockFilter.item("minecraft:iron_ingot"));
         assertFalse(StockFilter.item(""));
