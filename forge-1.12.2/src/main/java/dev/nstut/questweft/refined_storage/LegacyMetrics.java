@@ -79,6 +79,7 @@ public final class LegacyMetrics {
         shared(event, "imported_items", n -> Traffic.read(n, true));
         shared(event, "exported_items", n -> Traffic.read(n, false));
         shared(event, "online", n -> 1);
+        Objective.flag(ID + ":online");
         shared(event, "devices", n -> count(n, null));
         shared(event, "power", n -> n.getEnergy().getStored());
         shared(event, "power_capacity", n -> n.getEnergy().getCapacity());
