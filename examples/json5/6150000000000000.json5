@@ -1,0 +1,28 @@
+{
+  "id": "6150000000000000",
+  "group": "",
+  "order_index": 5,
+  "filename": "6150000000000000",
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "quests": [
+    {
+      "id": "6150000000000001",
+      "x": 0.0,
+      "y": 0.0,
+      "tasks": [
+        {
+          "id": "6150000000000011",
+          "type": "questweft_refined_storage:item_stock",
+          "scope": "LINKED",
+          "aggregation": "SUM",
+          "filter": "minecraft:iron_ingot",
+          "comparison": "MINIMUM",
+          "threshold": 64,
+          "duration": 100,
+          "grace": 0
+        }
+      ]
+    }
+  ]
+}

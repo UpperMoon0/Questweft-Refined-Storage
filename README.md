@@ -1,11 +1,13 @@
 # Questweft Refined Storage
 
-![Project mark](mark.svg)
+<img src="project-icon.png" alt="Questweft Refined Storage" width="96" align="right">
 
 Give a storage network a job in the quest book. Ask teams to keep a reserve of iron, connect external inventories, or keep a disk drive below 80% utilization.
 
 [Task matrix and play guide](docs/tasks.md) · [Version matrix and source review](docs/upstreams.md) · [Example tasks](examples/tasks.snbt) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/UpperMoon0/Questweft-Refined-Storage/issues) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
 
+
+**0.0.1 development preview** · [Import a workshop chapter](examples/README.md) · [Core dependencies](https://github.com/UpperMoon0/Questweft/blob/feat/initial-implementation/docs/compatibility.md) · [MIT license](LICENSE)
 
 ## Minecraft targets
 
@@ -100,7 +102,7 @@ Keep a team member online and the target loaded. Check power, the bound block an
 
 Run `python3 tools/check-task-matrix.py` to compare each version column and its task count with the bundled English task names and the reference table.
 
-Use Java 21 and `./gradlew :neoforge-1.21.1:build --max-workers=1`. The build resolves a pinned core from NsTut Maven. For local testing, supply a published binary with `-PquestweftMaven=file:///absolute/path/to/repository`. The artifact is `dev.nstut.questweft:questweft_refined_storage-neoforge-1.21.1:0.0.1`. Add probes during common setup, include editor translations, and return -1 for an unavailable reading. Server samples are shared by network, filter and game tick. See the source notes for lifecycle and acceptance cases.
+Use Java 21 and `./gradlew :neoforge-1.21.1:build --max-workers=1`. The build resolves a pinned core from NsTut Maven. For local testing, supply a published binary with `-PquestweftMaven=file:///absolute/path/to/new-stage -Pcore_version=0.0.1`. The artifact is `dev.nstut.questweft:questweft_refined_storage-neoforge-1.21.1:0.0.1`. Add probes during common setup, include editor translations, and return -1 for an unavailable reading. Server samples are shared by network, filter and game tick. See the source notes for lifecycle and acceptance cases.
 
 MIT licensed. Upstream mods are separate dependencies.
 
@@ -109,3 +111,7 @@ MIT licensed. Upstream mods are separate dependencies.
 A local reading follows the bound device. For a shared measurement the adapter supplies a network identity. A missing reading or changed measured source breaks continuity. A split or merge can retain that identity, so meeting a duration cannot certify unchanged topology. The default grace period is zero. A positive grace period pauses the timer during brief observed threshold misses. Those ticks earn no progress.
 
 See the [per-version acceptance record](docs/acceptance.md) for reproducible physical transfer checks and outstanding pack scenarios.
+
+## Build against Questweft Core
+
+Normal builds use the matching `dev.nstut.questweft:questweft-<loader>-<minecraft>:0.0.1` binary from `https://nstut.cloud/maven`. Until publication, follow the [staging instructions](https://github.com/UpperMoon0/Questweft/blob/feat/initial-implementation/docs/api.md). Replace the example file URL with the absolute path to your verified Maven stage. Install the runtime JAR for the same loader and game version on both sides.

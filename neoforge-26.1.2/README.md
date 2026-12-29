@@ -6,11 +6,11 @@ Install this mod, Questweft core 0.0.1, Refined Storage 3.5.0, FTB Quests 26.1.2
 
 ## Building
 
-Use the Gradle 9.8.0 wrapper in this directory. The build resolves the pinned core binary from Maven. For a local candidate, first run `./gradlew publishToMavenLocal` in the core repository's `neoforge-26.1.2` directory. Then run the following commands individually in this directory.
+Use the Gradle 9.8.0 wrapper in this directory. The build resolves the pinned core binary from Maven. For a staged candidate run the following commands individually in this directory.
 
 ```sh
-./gradlew -PquestweftMaven="file://$HOME/.m2/repository" build
-./gradlew -PquestweftMaven="file://$HOME/.m2/repository" -Pacceptance runGameTestServer
+./gradlew -PquestweftMaven=file:///absolute/path/to/new-stage -Pcore_version=0.0.1 build
+./gradlew -PquestweftMaven=file:///absolute/path/to/new-stage -Pcore_version=0.0.1 -Pacceptance runGameTestServer
 ```
 
 The first command packages the mod and sources under `build/libs`. The acceptance profile disables packaging, starts the GameTest server with Refined Storage and FTB Quests, loads the internal crafting hook and checks a creative controller, import and export strategy calls, and device removal.

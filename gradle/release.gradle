@@ -1,0 +1,19 @@
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+publishing.publications.mod.pom {
+    licenses {
+        license {
+            name = 'MIT'
+            url = 'https://opensource.org/license/mit/'
+        }
+    }
+}
+
+if (projectDir.name.startsWith('forge-')) {
+    // ForgeGradle rewrites the binary in place. Publish only after the SRG rewrite.
+    tasks.withType(org.gradle.api.publish.maven.tasks.AbstractPublishToMaven).configureEach {
+        dependsOn 'reobfJar'
+    }
+}

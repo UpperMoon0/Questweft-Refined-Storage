@@ -14,7 +14,7 @@ Build with JDK 17 and the parent wrapper from this directory. The core must alre
 
 ```sh
 ../gradlew build
-../gradlew build -PquestweftMaven="file://$HOME/.m2/repository"
+../gradlew build -PquestweftMaven=file:///absolute/path/to/new-stage -Pcore_version=0.0.1
 ```
 
 ## Verification

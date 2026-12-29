@@ -4,6 +4,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.142'
 }
 group = 'dev.nstut.questweft'
+apply from: '../gradle/core.gradle'
 version = mod_version
 base.archivesName = 'questweft_refined_storage-neoforge-26.1.2'
 java {
@@ -17,12 +18,6 @@ repositories {
         filter { includeGroup 'maven.modrinth' }
     }
     maven { url = 'https://maven.ftb.dev/releases' }
-    exclusiveContent {
-        forRepository {
-            maven { url = providers.gradleProperty('questweftMaven').orElse('https://nstut.cloud/maven').get() }
-        }
-        filter { includeGroup 'dev.nstut.questweft' }
-    }
 }
 neoForge {
     enable {
@@ -39,7 +34,7 @@ neoForge {
 }
 dependencies {
     compileOnly 'org.apiguardian:apiguardian-api:1.1.2'
-    implementation 'dev.nstut.questweft:questweft-neoforge-26.1.2:0.0.1'
+    implementation ("dev.nstut.questweft:questweft-neoforge-26.1.2:${coreVersion}") { transitive = false }
     implementation 'maven.modrinth:refined-storage:l1fy4PmE'
     testImplementation 'org.ow2.asm:asm-tree:9.8'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
@@ -95,3 +90,9 @@ if (providers.gradleProperty('acceptance').isPresent()) {
         }
     }
 }
+
+processResources {
+    from('../LICENSE')
+}
+
+apply from: '../gradle/release.gradle'

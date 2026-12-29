@@ -1,6 +1,6 @@
 # Questweft Refined Storage for Forge 1.12.2
 
-Install the matching Questweft core, its FTB dependencies and refinedstorage 1.6.16. This adapter is experimental. Use a separate test world. Use JDK 8 and Gradle 5.6.4. Publish the core locally first and run `./gradlew build -PquestweftMaven="file://$HOME/.m2/repository"` from this directory.
+Install the matching Questweft core, its FTB dependencies and refinedstorage 1.6.16. This adapter is experimental. Use a separate test world. Use JDK 8 and Gradle 5.6.4. With a staged core, run `./gradlew build -PquestweftMaven=file:///absolute/path/to/new-stage -Pcore_version=0.0.1` from this directory.
 
 The native tasks support team links and the core detection scopes. The following list covers common readings. See the [full task matrix](../docs/tasks.md) for all registered tasks.
 

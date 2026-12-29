@@ -1,6 +1,6 @@
 # Questweft Refined Storage for Forge 1.16.5
 
-Install the matching Questweft core, its FTB dependencies and refinedstorage 1.9.18. This adapter is experimental. Use a separate test world. Publish the core locally first and run `../gradlew build -PquestweftMaven="file://$HOME/.m2/repository"` from this directory.
+Install the matching Questweft core, its FTB dependencies and refinedstorage 1.9.18. This adapter is experimental. Use a separate test world. With a staged core, run `../gradlew build -PquestweftMaven=file:///absolute/path/to/new-stage -Pcore_version=0.0.1` from this directory.
 
 The native tasks support team links and the core detection scopes. The following list covers common readings. See the [full task matrix](../docs/tasks.md) for all registered tasks.
 
@@ -33,7 +33,7 @@ Link the crafter holding the pattern. Select `internal_craft` and set the output
 
 ## Integrated factory test
 
-From this directory run `../gradlew -PfactoryTest -PquestweftMaven="file://$HOME/.m2/repository" runClient` with the matching core in Maven Local. On a headless host run under Xvfb with `LIBGL_ALWAYS_SOFTWARE=1`. This opt-in profile creates a fresh disposable flat world, adds test-only quests and machines and exits on success. Require `QUESTWEFT_REFINED_STORAGE_16_OK` in the log. Run a normal build without the profile to produce release jars.
+From this directory run `../gradlew -PfactoryTest -PquestweftMaven=file:///absolute/path/to/new-stage -Pcore_version=0.0.1 runClient` with the matching staged core. On a headless host run under Xvfb with `LIBGL_ALWAYS_SOFTWARE=1`. This opt-in profile creates a fresh disposable flat world, adds test-only quests and machines and exits on success. Require `QUESTWEFT_REFINED_STORAGE_16_OK` in the log. Run a normal build without the profile to produce release jars.
 
 The fixture links an active crafter to a test team. The crafter has two patterns converting an iron block to nine ingots and each ingot to nine nuggets. A creative controller and 1K storage block complete the network. The manager receives an 81-nugget order. After partial production, it cancels that order. The fixture submits a fresh order when cancellation has finished.
 
