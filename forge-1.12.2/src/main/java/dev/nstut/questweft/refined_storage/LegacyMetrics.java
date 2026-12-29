@@ -60,8 +60,16 @@ public final class LegacyMetrics {
         shared(event, "external", n -> count(n, "external_storage"));
         shared(event, "crafters", n -> count(n, "crafter"));
         for (String metric : new String[] {"disks", "disk_capacity", "disk_used", "disk_percent"}) {
-            Objective.disk(ID + ":" + metric, metric.equals("disks") ? "disks"
-                    : metric.equals("disk_percent") ? "%" : "items or mB", LegacyMetrics::status, StockFilter::disk);
+            String unit = metric.equals("disks") ? "disks"
+                    : metric.equals("disk_percent") ? "%" : "items or mB";
+            Objective.disk(ID + ":network_" + metric, unit, LegacyMetrics::status, StockFilter::disk);
+            Metrics.register(event, ID + ":network_" + metric, "minecraft:items/quartz", (tile, filter) -> {
+                INetwork net = network(tile);
+                if (net == null || !StockFilter.disk(filter)) return -1;
+                return SAMPLES.get(net, tile.getWorld().getTotalWorldTime(), metric + "/" + filter,
+                        () -> networkDisks(net, filter, metric));
+            }, LegacyMetrics::network);
+            Objective.disk(ID + ":" + metric, unit, LegacyMetrics::status, StockFilter::disk);
             Metrics.register(event, ID + ":" + metric, "minecraft:items/quartz",
                     (tile, filter) -> disks(tile, filter, metric), tile -> tile);
         }
@@ -103,6 +111,28 @@ public final class LegacyMetrics {
         return net.getNodeGraph().all().stream()
                 .filter(node -> node.getNetwork() == net && node.canUpdate())
                 .filter(node -> path == null || path.equals(node.getId())).count();
+    }
+
+    private static long networkDisks(INetwork net, String filter, String metric) {
+        int tier = StockFilter.metadata(filter);
+        Item type = ForgeRegistries.ITEMS.getValue(new ResourceLocation(filter.split("@", -1)[0]));
+        if (!(type instanceof com.raoulvdberge.refinedstorage.api.storage.disk.IStorageDiskProvider)) return -1;
+        com.raoulvdberge.refinedstorage.api.storage.disk.IStorageDiskProvider provider =
+                (com.raoulvdberge.refinedstorage.api.storage.disk.IStorageDiskProvider)type;
+        DiskTotals totals = new DiskTotals();
+        for (INetworkNode node : net.getNodeGraph().all()) {
+            if (!(node instanceof NetworkNodeDiskDrive) || node.getNetwork() != net || !node.canUpdate()) continue;
+            NetworkNodeDiskDrive drive = (NetworkNodeDiskDrive)node;
+            for (int i = 0; i < drive.getDisks().getSlots(); i++) {
+                ItemStack stack = drive.getDisks().getStackInSlot(i);
+                if (stack.isEmpty() || stack.getItem() != type || stack.getMetadata() != tier) continue;
+                IStorageDisk<?> disk = drive.getItemDisks()[i];
+                if (disk == null) disk = drive.getFluidDisks()[i];
+                if (disk == null || !provider.isValid(stack)) return -1;
+                totals.add(provider.getId(stack), disk.getStored(), disk.getCapacity());
+            }
+        }
+        return totals.read(metric);
     }
 
     private static long disks(TileEntity tile, String filter, String metric) {

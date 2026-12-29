@@ -1,0 +1,182 @@
+package dev.nstut.questweft.acceptance;
+
+import com.feed_the_beast.ftbquests.quest.*;
+import com.feed_the_beast.ftbquests.quest.task.TaskType;
+import dev.nstut.questweft.api.Metrics;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityChest;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import com.mojang.authlib.GameProfile;
+import com.raoulvdberge.refinedstorage.RSBlocks;
+import com.raoulvdberge.refinedstorage.RSItems;
+import com.raoulvdberge.refinedstorage.apiimpl.network.node.NetworkNodeExporter;
+import com.raoulvdberge.refinedstorage.apiimpl.network.node.NetworkNodeImporter;
+import com.raoulvdberge.refinedstorage.apiimpl.network.node.diskdrive.NetworkNodeDiskDrive;
+import com.raoulvdberge.refinedstorage.tile.TileNode;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import net.minecraft.block.Block;
+import net.minecraft.util.EnumFacing;
+import net.minecraftforge.common.util.FakePlayer;
+
+/** Disposable physical transfer and registered probe checks. Never distribute. */
+@Mod(modid="traffictrial", version="0.0.1", serverSideOnly=true, dependencies="required-after:questweft_refined_storage")
+@Mod.EventBusSubscriber(modid="traffictrial")
+public final class TrafficTrial {
+    private static final BlockPos ROOT = new BlockPos(8, 100, 8);
+    private static final Map<String, Metrics.Probe> probes = new HashMap<>();
+    private static TileEntityChest input, output;
+    private static TileEntity target;
+    private static int tick;
+    private static long imports, exports;
+
+    static long read(String id, String filter) throws Exception {
+        if (!probes.containsKey(id)) {
+            Quest quest = new Quest(new Chapter(ServerQuestFile.INSTANCE));
+            Object task = TaskType.createTask(quest, "questweft_refined_storage:" + id);
+            if (id.equals("network_disks")) {
+                com.feed_the_beast.ftbquests.quest.task.Task loaded = ServerQuestFile.INSTANCE.getTask(0x007b2003);
+                check(loaded != null && loaded.getType() == ((com.feed_the_beast.ftbquests.quest.task.Task)task).getType(), "chapter type");
+                net.minecraft.nbt.NBTTagCompound data = new net.minecraft.nbt.NBTTagCompound();
+                loaded.writeData(data);
+                check(data.getLong("threshold") == 2 && data.getInteger("duration") == 100
+                        && filter.equals(data.getString("filter")), "imported fields");
+                System.out.println("TRIAL chapter task=" + loaded.getCodeString() + " " + data);
+                task = loaded;
+            }
+            java.lang.reflect.Field field = task.getClass().getDeclaredField("probe");
+            field.setAccessible(true);
+            probes.put(id, (Metrics.Probe)field.get(task));
+        }
+        return probes.get(id).read(target, filter);
+    }
+
+    private static void check(boolean condition, String name) {
+        if (!condition) throw new AssertionError(name);
+    }
+
+    private static ItemStack diamonds(int count) { return new ItemStack(Items.DIAMOND, count); }
+
+    private static TileEntityChest chest(WorldServer world, BlockPos pos) {
+        world.setBlockState(pos, Blocks.CHEST.getDefaultState());
+        return (TileEntityChest)world.getTileEntity(pos);
+    }
+
+    private static FakePlayer builder;
+
+    static TileEntity place(WorldServer world, BlockPos pos, Block block, int meta) {
+        world.setBlockState(pos, block.getStateFromMeta(meta));
+        block.onBlockPlacedBy(world, pos, world.getBlockState(pos), builder, new ItemStack(block, 1, meta));
+        return world.getTileEntity(pos);
+    }
+
+    static void build(WorldServer world) {
+        UUID id = UUID.nameUUIDFromBytes("OfflinePlayer:WeftRS".getBytes(StandardCharsets.UTF_8));
+        builder = new FakePlayer(world, new GameProfile(id, "WeftRS"));
+        target = place(world, ROOT, RSBlocks.CONTROLLER, 1);
+        for (BlockPos p : new BlockPos[]{ROOT.north(), ROOT.south()})
+            place(world, p, RSBlocks.DISK_DRIVE, 0);
+        TileNode<?> from = (TileNode<?>)place(world, ROOT.west(), RSBlocks.IMPORTER, 0);
+        TileNode<?> to = (TileNode<?>)place(world, ROOT.east(), RSBlocks.EXPORTER, 0);
+        NetworkNodeImporter importer = (NetworkNodeImporter)from.getNode();
+        NetworkNodeExporter exporter = (NetworkNodeExporter)to.getNode();
+        importer.setDirection(EnumFacing.WEST);
+        exporter.setDirection(EnumFacing.EAST);
+        for (int i = 0; i < exporter.getItemFilters().getSlots(); i++) exporter.getItemFilters().setStackInSlot(i, diamonds(1));
+        check(importer.getUpgrades().insertItem(0, new ItemStack(RSItems.UPGRADE, 1, 4), false).isEmpty(), "stack");
+        check(exporter.getUpgrades().insertItem(0, new ItemStack(RSItems.UPGRADE, 1, 4), false).isEmpty(), "stack");
+        importer.markDirty();
+        exporter.markDirty();
+    }
+
+    static void inspect(WorldServer world) throws Exception {
+        String disk = "refinedstorage:storage_disk@1";
+        for (BlockPos p : new BlockPos[]{ROOT.north(), ROOT.south()}) {
+            NetworkNodeDiskDrive drive = (NetworkNodeDiskDrive)((TileNode<?>)world.getTileEntity(p)).getNode();
+            ItemStack stack = new ItemStack(RSItems.STORAGE_DISK, 1, 1);
+            RSItems.STORAGE_DISK.onUpdate(stack, world, builder, 0, false);
+            check(drive.getDisks().insertItem(0, stack, false).isEmpty(), "disk");
+        }
+        long count = read("network_disks", disk), capacity = read("network_disk_capacity", disk);
+        System.out.println("TRIAL disks=" + count + " capacity=" + capacity);
+        check(count == 2 && capacity == 8000 && read("network_disks", "refinedstorage:storage_disk@0") == 0,
+                "disk totals");
+    }
+
+    private static void verify(int count, int sent, int received) throws Exception {
+        int stored = 0;
+        for (int i = 0; i < output.getSizeInventory(); i++) {
+            ItemStack stack = output.getStackInSlot(i);
+            if (stack.getItem() == Items.DIAMOND) stored += stack.getCount();
+        }
+        long stock = read("item_stock", "minecraft:diamond");
+        System.out.println("TRIAL tick=" + tick + " output=" + stored + " stock=" + stock
+                + " importedTicks=" + imports + " exportedTicks=" + exports);
+        check(input.isEmpty() && count == stored && stock == (count == 0 ? 9 : 70 - count), "item conservation");
+        check(imports == 20L * received && exports == 20L * sent, "trailing windows");
+    }
+
+    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event) throws Exception {
+        if (!Boolean.getBoolean("trial") || event.phase != TickEvent.Phase.END) return;
+        MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+        check(server.isDedicatedServer() && !server.isServerInOnlineMode()
+                && new java.io.File("fresh-trial").exists(), "disposable only");
+        WorldServer world = server.getWorld(0);
+        if (++tick == 1) {
+            world.getChunk(ROOT);
+            input = chest(world, ROOT.west(2));
+            output = chest(world, ROOT.east(2));
+            for (int i = 0; i < output.getSizeInventory(); i++)
+                output.setInventorySlotContents(i, new ItemStack(Blocks.STONE, 64));
+            build(world);
+        }
+        if (tick < 150) return;
+        long in = read("imported_items", ""), out = read("exported_items", "");
+        check(in >= 0 && out >= 0, "network offline");
+        imports += in;
+        exports += out;
+        if (tick == 150) {
+            inspect(world);
+            check(output.getCapability(net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
+                    net.minecraft.util.EnumFacing.WEST).insertItem(0, diamonds(9), true).getCount() == 9, "full simulation");
+            input.setInventorySlotContents(0, diamonds(9));
+        } else if (tick == 400) {
+            verify(0, 0, 9);
+            check(read("network_disk_used", "refinedstorage:storage_disk@1") == 9, "contents");
+            output.setInventorySlotContents(0, diamonds(61));
+            check(output.getCapability(net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
+                    net.minecraft.util.EnumFacing.WEST).insertItem(0, diamonds(9), true).getCount() == 6, "partial simulation");
+        } else if (tick == 470) {
+            verify(61, 0, 9);
+            NetworkNodeExporter exporter = (NetworkNodeExporter)((TileNode<?>)world.getTileEntity(ROOT.east())).getNode();
+            check(!exporter.getUpgrades().extractItem(0, 1, false).isEmpty(), "remove stack upgrade");
+        } else if (tick == 600) {
+            verify(64, 3, 9);
+            output.setInventorySlotContents(1, ItemStack.EMPTY);
+        } else if (tick == 800) {
+            verify(70, 9, 9);
+            input.setInventorySlotContents(0, output.decrStackSize(0, 4));
+        } else if (tick == 1050) {
+            verify(70, 13, 13);
+            world.setBlockToAir(ROOT.east());
+            world.setBlockToAir(ROOT.north());
+        } else if (tick == 1120) {
+            check(read("network_disks", "refinedstorage:storage_disk@1") == 1, "removed drive retained");
+            check(read("exporters", "") == 0, "removed exporter retained");
+            verify(70, 13, 13);
+            System.out.println("TRIAL PASS");
+            server.initiateShutdown();
+        }
+    }
+}

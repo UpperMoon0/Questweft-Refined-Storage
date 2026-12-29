@@ -1,0 +1,18 @@
+{
+    x: 0.0d,
+    y: 0.0d,
+    tasks: [{
+        uid: "007b2003",
+        type: "questweft_refined_storage:network_disks",
+        scope: "SINGLE",
+        aggregation: "SUM",
+        dimension: "",
+        corners: "",
+        radius: 16,
+        filter: "refinedstorage:storage_disk@1",
+        comparison: "MINIMUM",
+        threshold: 2L,
+        duration: 100,
+        grace: 0
+    }]
+}

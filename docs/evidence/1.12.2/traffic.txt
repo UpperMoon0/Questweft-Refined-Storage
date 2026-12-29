@@ -1,0 +1,19 @@
+ebdf868db673b2a22233e5e08e7c14ad937b10e2997c4c28a4511ffdd2544f8d  mods/KDvYkUg3.jar
+623fc574f0227fec6cc9e26c3879a605f9b4499c0078ff085291901a5495a6ac  mods/ftb-library-237167.jar
+3f6a674ac0d8678fd0b127e6930199f32848fe47d1689e44c72976bfb24c7385  mods/ftb-quests-289412.jar
+cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b  mods/item-filters-309674.jar
+ff4228f2800ddbcfdb19728204b7d0231ac23cd9e765d89ad900a37f2310c2bb  mods/questweft-forge-1.12.2-0.0.1.jar
+e37a609e3d7f5c9720e6542556a532919ed247b44816dd2762d8d38139482398  mods/questweft_refined_storage-forge-1.12.2-0.0.1.jar
+27ae564c82278f56f0191d698ceb7f114ef608318916705b2d4417355f4f2383  mods/trial.jar
+[19:21:45] [Server thread/INFO] [FTB Quests]: Loaded 1 chapters, 1 quests, 1 tasks and 0 rewards. In total, 3 objects
+[19:21:53] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:read:55]: TRIAL chapter task=007b2003 {filter:"refinedstorage:storage_disk@1",duration:100,corners:"",comparison:"MINIMUM",scope:"SINGLE",grace:0,aggregation:"SUM",threshold:2L,radius:16,dimension:""}
+[19:21:53] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspect:112]: TRIAL disks=2 capacity=8000
+[19:22:06] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:verify:124]: TRIAL tick=400 output=0 stock=9 importedTicks=180 exportedTicks=0
+[19:22:09] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:verify:124]: TRIAL tick=470 output=61 stock=9 importedTicks=180 exportedTicks=0
+[19:22:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:verify:124]: TRIAL tick=600 output=64 stock=6 importedTicks=180 exportedTicks=60
+[19:22:25] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:verify:124]: TRIAL tick=800 output=70 stock=0 importedTicks=180 exportedTicks=180
+[19:22:38] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:verify:124]: TRIAL tick=1050 output=70 stock=0 importedTicks=260 exportedTicks=260
+[19:22:42] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:verify:124]: TRIAL tick=1120 output=70 stock=0 importedTicks=260 exportedTicks=260
+[19:22:42] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:178]: TRIAL PASS
+[19:22:42] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[19:22:42] [Server Shutdown Thread/INFO] [minecraft/MinecraftServer]: Stopping server

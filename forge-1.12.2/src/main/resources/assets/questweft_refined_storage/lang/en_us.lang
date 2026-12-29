@@ -21,3 +21,7 @@ ftbquests.task.questweft_refined_storage.internal_craft=Refined Storage · Inter
 ftbquests.task.questweft_refined_storage.imported_items=Refined Storage · Items imported (last 20 ticks)
 ftbquests.task.questweft_refined_storage.exported_items=Refined Storage · Items exported (last 20 ticks)
 ftbquests.task.questweft_refined_storage.completed_job=Refined Storage · Completed internal orders
+ftbquests.task.questweft_refined_storage.network_disks=Refined-Storage · Network disks by tier
+ftbquests.task.questweft_refined_storage.network_disk_used=Refined-Storage · Network disk contents by tier
+ftbquests.task.questweft_refined_storage.network_disk_capacity=Refined-Storage · Network disk capacity by tier
+ftbquests.task.questweft_refined_storage.network_disk_percent=Refined-Storage · Network disk fill by tier (%)
