@@ -11,6 +11,8 @@ final class TickSamples<N> {
     private final Map<N, Map<String, Long>> readings = new WeakHashMap<>();
     private long tick;
 
+    void clear() { readings.clear(); }
+
     long get(N network, long now, String metric, LongSupplier read) {
         if (now != tick) {
             tick = now;

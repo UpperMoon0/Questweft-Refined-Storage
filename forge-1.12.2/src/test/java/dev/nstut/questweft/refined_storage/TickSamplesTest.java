@@ -4,6 +4,14 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class TickSamplesTest {
+    @Test public void endTickDropsLiveNetworkWithoutWaitingForAnotherRead() {
+        TickSamples<Object> samples = new TickSamples<>();
+        Object network = new Object();
+        assertEquals(1, samples.get(network, 8, "online", () -> 1));
+        samples.clear();
+        assertEquals(0, samples.get(network, 8, "online", () -> 0));
+    }
+
     @Test public void invalidAndOverflowingTotalsRemainUnavailable() {
         assertEquals(-1, TickSamples.add(20, -1));
         assertEquals(-1, TickSamples.add(-1, 20));

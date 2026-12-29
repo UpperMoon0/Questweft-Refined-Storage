@@ -9,6 +9,9 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fluids.FluidRegistry;
 import dev.nstut.questweft.api.Metrics;
+import dev.nstut.questweft.api.Objective;
+import dev.nstut.questweft.api.Objective.Picker;
+import dev.nstut.questweft.api.Objective.Problem;
 import net.minecraft.tileentity.TileEntity;
 import com.raoulvdberge.refinedstorage.api.network.INetwork;
 import com.raoulvdberge.refinedstorage.api.network.node.INetworkNode;
@@ -29,6 +32,9 @@ public final class LegacyMetrics {
     public static void register(RegistryEvent.Register<TaskType> event) {
         dev.nstut.questweft.api.Processing.register(event, ID + ":internal_craft", "minecraft:items/quartz");
         dev.nstut.questweft.api.Processing.register(event, ID + ":completed_job", "minecraft:items/quartz");
+        Objective.register(ID + ":item_stock", Picker.ITEM, "items", LegacyMetrics::status);
+        Objective.register(ID + ":patterns", Picker.ITEM, "patterns", LegacyMetrics::status);
+        Objective.register(ID + ":fluid_stock", Picker.TEXT, "mB", LegacyMetrics::status);
         Metrics.register(event, ID + ":item_stock", "minecraft:items/iron_ingot", (tile, filter) -> {
             INetwork net = network(tile);
             if (net == null || !StockFilter.item(filter)) return -1;
@@ -54,6 +60,8 @@ public final class LegacyMetrics {
         shared(event, "external", n -> count(n, "external_storage"));
         shared(event, "crafters", n -> count(n, "crafter"));
         for (String metric : new String[] {"disks", "disk_capacity", "disk_used", "disk_percent"}) {
+            Objective.register(ID + ":" + metric, Picker.DISK, metric.equals("disks") ? "disks"
+                    : metric.equals("disk_percent") ? "%" : "items or mB", LegacyMetrics::status);
             Metrics.register(event, ID + ":" + metric, "minecraft:items/quartz",
                     (tile, filter) -> disks(tile, filter, metric), tile -> tile);
         }
@@ -138,9 +146,20 @@ public final class LegacyMetrics {
         return net != null && net.canRun() ? net : null;
     }
 
+    private static Problem status(TileEntity tile) {
+        return (tile instanceof INetwork || tile instanceof INetworkNodeProxy) && network(tile) == null ? Problem.OFFLINE : Problem.FILTER;
+    }
+
+    @SubscribeEvent
+    public static void endTick(net.minecraftforge.fml.common.gameevent.TickEvent.ServerTickEvent event) {
+        if (event.phase == net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END) SAMPLES.clear();
+    }
+
     private static final TickSamples<INetwork> SAMPLES = new TickSamples<>();
 
     private static void shared(RegistryEvent.Register<TaskType> event, String name, java.util.function.ToLongFunction<INetwork> probe) {
+        Objective.register(ID + ":" + name, Picker.NONE, name.equals("online") ? "online" : "",
+                LegacyMetrics::status);
         Metrics.register(event, ID + ":" + name, "minecraft:items/redstone_dust", (tile, filter) -> {
             INetwork net = network(tile);
             return filter.isEmpty() && net != null
