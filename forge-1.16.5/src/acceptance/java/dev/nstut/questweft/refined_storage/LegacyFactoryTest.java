@@ -166,6 +166,8 @@ public final class LegacyFactoryTest {
             com.refinedmods.refinedstorage.api.network.INetwork network =
                     crafter.getNode().getNetwork();
             check(network != null, "network");
+            check(EditorRules.isFlag(new ResourceLocation("questweft_refined_storage:online"))
+                    && !EditorRules.isFlag(new ResourceLocation("questweft_refined_storage:disks")), "Boolean target constraints");
             EditorRules.Rule disk = EditorRules.forMetric(new ResourceLocation(LegacyMetrics.ID, "disks"));
             check(disk.problem("refinedstorage:1k_storage_disk").isEmpty()
                     && disk.problem("minecraft:iron_ingot").equals("questweft.editor.disk")
