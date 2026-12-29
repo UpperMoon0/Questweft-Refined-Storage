@@ -34,7 +34,10 @@ neoForge {
 }
 dependencies {
     compileOnly 'org.apiguardian:apiguardian-api:1.1.2'
-    implementation ("dev.nstut.questweft:questweft-neoforge-26.1.2:${coreVersion}") { transitive = false }
+    implementation("dev.nstut.questweft:questweft-neoforge-26.1.2:${coreVersion}") { transitive = false }
+    implementation('dev.ftb.mods:ftb-library-neoforge:26.1.2.13') { transitive = false }
+    implementation('dev.ftb.mods:ftb-teams-neoforge:26.1.2.5') { transitive = false }
+    implementation('dev.ftb.mods:ftb-quests-neoforge:26.1.2.10') { transitive = false }
     implementation 'maven.modrinth:refined-storage:l1fy4PmE'
     testImplementation 'org.ow2.asm:asm-tree:9.8'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
@@ -67,9 +70,6 @@ tasks.withType(JavaCompile).configureEach { options.incremental = false }
 if (providers.gradleProperty('acceptance').isPresent()) {
     dependencies {
         compileOnly 'de.marhali:json5-java:3.0.0'
-        compileOnly('dev.ftb.mods:ftb-library-neoforge:26.1.2.13') { transitive = false }
-        compileOnly('dev.ftb.mods:ftb-teams-neoforge:26.1.2.5') { transitive = false }
-        compileOnly('dev.ftb.mods:ftb-quests-neoforge:26.1.2.10') { transitive = false }
     }
     sourceSets.main.java.srcDir 'src/acceptance/java'
     neoForge.runs {

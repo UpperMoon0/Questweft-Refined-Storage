@@ -12,6 +12,8 @@ Start once to create the quest book, stop the server and back up the world and c
 | Forge 1.16.5, 1.20.1 and NeoForge 1.21.1 | [6150000000000000.snbt](snbt/6150000000000000.snbt) | `config/ftbquests/quests/chapters/` |
 | NeoForge 26.1.2 | [6150000000000000.json5](json5/6150000000000000.json5) | `config/ftbquests/quests/chapters/` |
 
+On Forge 1.12.2 also add `"61500000"` exactly once to the `index` list in `config/ftbquests/normal/chapters/index.snbt`. Preserve the other chapter IDs. If your pack uses another quest mode, replace `normal` with its active folder in both paths. In a fresh instance with no existing chapters, copy the [sample index](legacy/index.snbt) alongside the chapter folder or create it with `{ index: ["61500000"] }`. The chapter folder itself contains `chapter.snbt` and one file per quest. Individual quests need no separate index.
+
 Restart and open the chapter in edit mode. Check the task type `questweft_refined_storage:item_stock`, scope `LINKED`, aggregation `SUM`, minimum 64, duration 100 and zero grace. Give the chapter a display title in the editor if your version uses separate localization. Stop if a task is missing or the server logs a load error. Check dependencies and restore the backup before retrying.
 
 ## Play through

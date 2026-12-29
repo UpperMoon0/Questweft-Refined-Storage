@@ -2,6 +2,10 @@
 
 ## 0.0.1 · Unreleased
 
+- Included the quest book logo and MIT license in each runtime JAR. Builds resolve the matching Core 0.0.1 from the NsTut Maven repository by default.
+
+- Added four [network disk objectives](forge-1.12.2/README.md#network-disks) for Forge 1.12.2, including a chapter loaded by the dedicated-server trial.
+
 - Added a [workshop chapter](examples/README.md) for each supported quest book format, with migration steps and team checks.
 
 - Added physical transfer tests for refusal, partial acceptance, retries, circulation and device removal. Added a Forge 1.20.1 live crafting manager reload test.

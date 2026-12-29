@@ -46,7 +46,7 @@ This development target uses Minecraft 1.21.1, Java 21 and NeoForge 21.1.240. In
 
 For a network-wide task with linked targets and sum aggregation, each active Refined Storage network contributes once. Binding two blocks on a network holding 5,000 ingots still measures 5,000. A separate network holding 1,000 more brings the total to 6,000. Identity follows the live network object at each sample, so a split can produce two readings and a merge collapses them into one.
 
-Disk tasks use each bound drive separately. Two drives on the same network can both contribute matching disks. Crafting events count individual committed operations separately from these snapshots.
+The four per-drive tasks use each bound drive separately. Two drives on the same network can both contribute matching disks. Crafting events count individual committed operations separately from these snapshots.
 
 ## Task reference
 
@@ -78,7 +78,20 @@ Use the namespace `questweft_refined_storage`. Item stock and patterns require a
 | `disk_used` | Used disk space by type |
 | `disk_percent` | Disk utilization by type (%) |
 
-Disk tasks require binding a disk drive and supplying an exact disk item ID such as `refinedstorage:1k_storage_disk`. They measure matching disks in that drive, in items or mB according to disk type. Mixed units are never summed. A disk of unknown or unlimited size makes numeric capacity and utilization unavailable. Idle demand sums configured usage for active nodes. It does not measure actual FE extracted. The network must have stored power when energy is required.
+### Network disk totals on Forge 1.12.2
+
+| Task ID | Measurement across active drives of one network |
+|---|---|
+| `network_disks` | Matching physical disks |
+| `network_disk_capacity` | Total capacity in items or mB |
+| `network_disk_used` | Total contents in items or mB |
+| `network_disk_percent` | Total contents divided by total capacity, rounded down to whole percent |
+
+Link the controller or an active node. Choose one disk tier. A repeated UUID counts once, conflicting readings invalidate the sample and zero capacity has no percentage. See the [legacy chapter and limits](forge-1.12.2/README.md#network-disks) and [server trial](docs/evidence/1.12.2/traffic.md).
+
+### Per-drive readings
+
+The four per-drive tasks require binding a disk drive and supplying an exact disk item ID such as `refinedstorage:1k_storage_disk`. They measure matching disks in that drive, in items or mB according to disk type. Mixed units are never summed. A disk of unknown or unlimited size makes numeric capacity and utilization unavailable. Idle demand sums configured usage for active nodes. It does not measure actual FE extracted. The network must have stored power when energy is required.
 
 Percentages round down. Zero capacity has no utilization. Network stock includes exposed external storage. Bus, importer, exporter and wireless counts describe active infrastructure. A running job can stall or be cancelled. For gross item movement use the two traffic tasks with an empty filter. A loop can satisfy a throughput goal. Only internal crafting events certify completed pattern iterations. See the [logistics guide](docs/tasks.md#check-a-logistics-line).
 

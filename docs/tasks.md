@@ -12,13 +12,14 @@ Each column represents one loader build. See [dependency pins and testing status
 | `jobs`, `internal_craft` | Yes | Yes | Yes | Yes | Yes |
 | `imported_items`, `exported_items` | Yes | Yes | Yes | Yes | Yes |
 | `completed_job` | Yes | Yes | Yes | Yes | Yes |
-| Total | 23 | 23 | 23 | 23 | 23 |
+| `network_disks`, `network_disk_capacity`, `network_disk_used`, `network_disk_percent` | Yes | No | No | No | No |
+| Total | 27 | 23 | 23 | 23 | 23 |
 
 NeoForge 1.21.1 uses Refined Storage 2.0.13. NeoForge 26.1.2 uses 3.5.0.
 
 ## For players
 
-Link the controller or an active node for network tasks. Link the drive itself for disk readings and the crafter holding the pattern for internal crafts. Keep the chunk loaded. A powered network with a blocked crafting request can show jobs without adding craft progress. Check available ingredients and output space.
+Link the controller or an active node for network tasks. Use an active endpoint for [legacy network disk totals](../forge-1.12.2/README.md#network-disks). Link the drive itself for per-drive disk readings and the crafter holding the pattern for internal crafts. Keep the chunk loaded. A powered network with a blocked crafting request can show jobs without adding craft progress. Check available ingredients and output space.
 
 ## For pack authors
 

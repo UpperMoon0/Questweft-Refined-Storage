@@ -33,7 +33,7 @@ dependencies {
     implementation('dev.ftb.mods:ftb-quests-neoforge:2101.1.42') { transitive = false }
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
-    implementation ("dev.nstut.questweft:questweft-neoforge-1.21.1:${coreVersion}") { transitive = false }
+    implementation("dev.nstut.questweft:questweft-neoforge-1.21.1:${coreVersion}") { transitive = false }
 }
 apply from: 'upstream.gradle'
 test { useJUnitPlatform() }
