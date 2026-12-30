@@ -160,6 +160,25 @@ public class ControllerGameTest {
             class ReloadOrder {
                 boolean saved;
                 boolean restored;
+                boolean drained;
+                int storedBeforeBlock;
+
+                void checkBuffer() {
+                    if (team.getProgress(work) < 9) {
+                        test.runAfterDelay(1, this::checkBuffer);
+                        return;
+                    }
+                    test.runAfterDelay(20, () -> {
+                        test.assertTrue(manager.getTask(request.getId()) != null && team.getProgress(job) == 0,
+                                "Order finished with blocked output");
+                        test.assertTrue(network.extractItem(nuggets, 81, Action.SIMULATE).getCount() == storedBeforeBlock
+                                && storedBeforeBlock < 81, "Storage gained items while blocked");
+                        test.assertTrue(network.extractItem(new ItemStack(Items.DIRT), 1000, Action.PERFORM).getCount() >= 81,
+                                "Failed to unblock storage");
+                        drained = true;
+                        System.out.println("Questweft RS blocked final output for 20 ticks after operation nine, then freed storage");
+                    });
+                }
 
                 void poll() {
                     if (!saved && team.getProgress(work) > 0) {
@@ -172,6 +191,12 @@ public class ControllerGameTest {
                         test.assertTrue(manager.getTask(request.getId()) != null, "Snapshot disappeared");
                         restored = true;
                         System.out.println("Questweft RS active task UUID restored");
+                        var dirt = new ItemStack(Items.DIRT);
+                        storedBeforeBlock = network.extractItem(nuggets, 81, Action.SIMULATE).getCount();
+                        network.insertItem(dirt, 2000, Action.PERFORM);
+                        System.out.println("Questweft RS stored before blocking " + storedBeforeBlock);
+                        test.assertTrue(!network.insertItem(dirt, 1, Action.SIMULATE).isEmpty(), "Storage still available");
+                        checkBuffer();
                         return;
                     }
                     test.runAfterDelay(1, this::poll);
@@ -180,7 +205,7 @@ public class ControllerGameTest {
             var reload = new ReloadOrder();
             test.runAfterDelay(1, reload::poll);
             test.runAfterDelay(330, () -> {
-                test.assertTrue(reload.restored, "No active task reload");
+                test.assertTrue(reload.restored && reload.drained, "No active task reload or buffer recovery");
                 test.assertTrue(manager.getTasks().isEmpty(), "Unfinished request");
                 test.assertTrue(network.extractItem(nuggets, 81, Action.SIMULATE).getCount() == 81, "Missing output");
                 test.assertTrue(team.getProgress(job) == 1, "Expected one completed root job");
@@ -254,6 +279,16 @@ public class ControllerGameTest {
                         network.extractFluid(water, 1000, Action.PERFORM);
                         System.out.println("Questweft RS manual external fulfillment one item and 400+600 mB patterns "
                                 + PatternKey.of(external) + " " + PatternKey.of(fluid));
+                        if (java.nio.file.Files.exists(java.nio.file.Path.of("config/ftbquests/quests/chapters/weft_foundry.snbt"))) {
+                            long base = 0x5A20030000000000L;
+                            test.assertTrue(file.getChapter(base) != null && file.getChapter(base).getQuests().size() == 3,
+                                    "Failed chapter import");
+                            test.assertTrue(team.isCompleted(file.getTask(base + 0x21))
+                                    && team.isCompleted(file.getTask(base + 0x22))
+                                    && team.isCompleted(file.getTask(base + 0x23))
+                                    && !other.isCompleted(file.getTask(base + 0x23)), "Example stages or team isolation");
+                            System.out.println("Questweft weft_foundry imported and completed three tasks on live hardware");
+                        }
                         System.out.println("Questweft RS one finished fluid job 1000 mB no early or other team credit");
                         // Interrupt a fresh order after its input has left the still-linked crafter.
                         receiver.clearContent();
@@ -307,6 +342,8 @@ public class ControllerGameTest {
         var controller = level.getBlockEntity(test.absolutePos(pos));
         var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("refinedstorage:disk_drive")).orElseThrow();
         var id = "refinedstorage:1k_storage_disk";
+        var choices = EditorRules.choicesFor(ResourceLocation.parse("questweft_refined_storage:network_disks"));
+        test.assertTrue(choices.contains(id) && !choices.contains("minecraft:iron_ingot"), "Disk choices");
         var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(id)).orElseThrow();
         var player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(level);
         for (var position : List.of(pos.above(), pos.above(2))) {
@@ -366,6 +403,16 @@ public class ControllerGameTest {
                     test.assertTrue(QuestweftRefinedStorage.networkDisks(controller, id, "disks") == 1, "Rejoin lost drive");
                     System.out.println("Questweft RS reconnected uptime " + team.getProgress(uptime));
                     test.assertTrue(team.getProgress(uptime) > 0 && team.getProgress(uptime) <= 30, "Drive uptime failed to restart");
+                    var bridge = (com.refinedmods.refinedstorage.blockentity.DiskDriveBlockEntity)
+                            level.getBlockEntity(test.absolutePos(pos.above()));
+                    var original = (com.refinedmods.refinedstorage.blockentity.DiskDriveBlockEntity)link;
+                    var alias = original.getNode().getDisks().getStackInSlot(0).copy();
+                    test.assertTrue(!alias.isEmpty() && bridge.getNode().getDisks().insertItem(0, alias, false).isEmpty(),
+                            "Could not install a second reference to the disk");
+                    test.assertTrue(QuestweftRefinedStorage.networkDisks(controller, id, "disks") == 1
+                            && QuestweftRefinedStorage.networkDisks(controller, id, "disk_capacity") == 1000,
+                            "One backing disk counted twice");
+                    System.out.println("Questweft RS two drives one disk UUID measured 1000 capacity");
                     probe.done = true;
                     uptime.deleteSelf();
                     quest.deleteSelf();

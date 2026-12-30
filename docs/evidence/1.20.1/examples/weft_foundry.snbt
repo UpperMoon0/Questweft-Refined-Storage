@@ -1,0 +1,33 @@
+{
+  filename: "weft_foundry"
+  id: "5A20030000000000"
+  title: "The network foundry"
+  group: ""
+  order_index: 8
+  quests: [
+    {
+      id: "5A20030000000011"
+      title: "Make the parts"
+      description: ["Install two normal crafting patterns. Convert an iron block to ingots, then ingots to nuggets. Supply one iron block and request 81 iron nuggets. Only finished crafting outputs count."]
+      tasks: [{id: "5A20030000000021", type: "questweft_refined_storage:internal_units", scope: "LINKED", output: "minecraft:iron_nugget", count: 81L}]
+      x: -1.5d
+      y: 0.0d
+    }
+    {
+      id: "5A20030000000012"
+      title: "Finish the request"
+      description: ["Link the crafter before submitting the request. One successful final order counts once, regardless of its size."]
+      tasks: [{id: "5A20030000000022", type: "questweft_refined_storage:completed_job", scope: "LINKED", output: "minecraft:iron_nugget", count: 1L}]
+      x: 0.0d
+      y: 0.0d
+    }
+    {
+      id: "5A20030000000013"
+      title: "Order water"
+      description: ["Encode an external processing pattern for 1,000 mB of water. Complete one fluid request through the linked crafter. Manually supplied results can fulfill this order."]
+      tasks: [{id: "5A20030000000023", type: "questweft_refined_storage:fluid_jobs", scope: "LINKED", output: "minecraft:water", count: 1L}]
+      x: 1.5d
+      y: 0.0d
+    }
+  ]
+}

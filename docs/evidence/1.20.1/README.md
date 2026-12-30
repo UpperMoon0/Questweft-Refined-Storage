@@ -37,4 +37,24 @@ Manual supply completed an external item order. The fluid pattern credited one j
 
 Full destination, partial acceptance, retry and circulation checks measured three items and 1,000 mB each way. Two drives had two disks and one tagged match. Split and reconnect yielded zero then one disk. Linked uptime measured 20, zero, then 20 ticks. Two external nodes shared a barrel and counted one target before removal and zero after. Standard controller consumption matched the balance delta of 240 FE across 20 ticks. The creative controller measured zero.
 
-The manager reload occurred inside the server process. This run did not exercise a process restart, a full internal output buffer, chunk unload, wireless clients or simultaneous proxies across different mods.
+The manager reload occurred inside the server process. This run did not exercise a process restart, chunk unload, wireless clients or simultaneous proxies across different mods.
+
+[Earlier packaged restart evidence](https://github.com/UpperMoon0/Questweft/blob/53f3507cb18e7311e237add3accf038b7bd98a22/docs/evidence/1.20.1/factory/README.md) uses adapter revision `0e11dcf`. The independent and shared-barrel runs resumed a busy order after both a clean stop and a forced exit following an explicit save. They finished with 81 nuggets, one order credit and zero rival credit. Those binaries predate the changes here.
+
+## Play the chapter
+
+Use the matching client and server dependencies above. Back up the pack, stop the server and copy [weft_foundry.snbt](examples/weft_foundry.snbt) to `config/ftbquests/quests/chapters/` on the server. Keep the filename and check for ID collisions beginning with `5A200300000000`. Start the server and open FTB Quests. The three goals are independent team milestones and grant no rewards. Use a Questweft linker on each required block and verify the list with `/questweft links`. Keep linked blocks loaded.
+
+Use a powered network with item storage, fluid storage and a linked crafter. Install two ordinary crafting patterns to unpack an iron block into ingots and an ingot into nine nuggets. Empty the network of ingots and nuggets, supply one iron block and request 81 nuggets. The nine final crafts make 81 items and the request counts once when storage accepts the results.
+
+For the water goal, install an external processing pattern mapping one diamond to 1,000 mB of water. Face the crafter toward an empty inventory to receive the diamond. Supply it, remove any stored water and request 1,000 mB. After dispatch, import the water from a tank through a fluid importer. Only the completed order counts. Manual supply does not prove manufacture.
+
+For the import test, insert these commands before the GameTest invocation above in a new game directory.
+
+```bash
+chapters=forge-1.20.1/build/run-gameTestServer/config/ftbquests/quests/chapters
+mkdir -p "$chapters"
+cp docs/evidence/1.20.1/examples/weft_foundry.snbt "$chapters/"
+```
+
+The imported chapter completed all three tasks. The test filled network storage after the first nine nuggets. Nine remained visible 20 ticks after the ninth operation and the job still had no credit. Freeing space let the buffer flush to 81 nuggets with one completed job. The disk choices included the 1k storage disk and excluded iron ingots. Two drives holding copies of a single disk UUID reported one disk with capacity 1,000. The [captured results](acceptance.txt) include the regular build hash and the server log excerpts. The test uses the native FTB chapter loader and server-side team progress. It does not test the chapter layout on a graphical client.
