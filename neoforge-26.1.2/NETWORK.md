@@ -146,3 +146,16 @@ the RS task under the same live autocrafter. It did not restart the process.
 
 The six-network AE2 and RS server trial covers Minecraft 1.21.1 only.
 It does not verify external mount behavior on 26.1.2.
+
+### Live wireless client and external mounts
+
+[The offline TCP trial](tools/wireless/README.md) loaded the 0.0.1
+adapter jar on NeoForge 26.1.2.76 with RS 3.5.0. WeftA linked a creative
+wireless grid, opened GridScreen and closed it. FTB `wireless_users`
+read 0, 1 and 0 respectively. The other powered network gave no credit.
+Three independent RS networks mounted one barrel. The two authorized
+links yielded 17 diamonds and one backing. After a withdrawal of 12,
+the immediate sample never exceeded five and the settled sample was five.
+The rival third network had no stock or backing credit. See the
+[server and client excerpts and jar hashes](tools/wireless/results.txt).
+Controls were automated in a development runtime.

@@ -154,3 +154,13 @@ Withdrawing twelve never produced a reading above five. Removing the barrel
 and unloading the chunk reset uptime. After 40 ticks of sampling without
 a forced reload, the fixture reloaded the chunk and verified 17 again.
 This cross-mod trial applies to 1.21.1 only.
+
+### Live wireless client
+
+The companion Questweft-AE2 `neoforge-1.21.1/tools/wireless` TCP test
+loaded the 0.0.1 adapter jars on NeoForge 21.1.240 with RS 2.0.13.
+WeftA linked a creative wireless grid, opened GridScreen and closed it.
+FTB `wireless_users` read 0, 1 and 0 respectively. The other powered
+network and the earlier ME terminal session gave no RS credit. See the
+companion `results.txt` for client and server excerpts and jar hashes.
+Controls were automated in a development runtime.
