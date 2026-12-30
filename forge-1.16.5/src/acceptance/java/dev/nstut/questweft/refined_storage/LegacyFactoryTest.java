@@ -114,6 +114,21 @@ public final class LegacyFactoryTest {
         return team;
     }
 
+    static net.minecraftforge.common.util.FakePlayer owner;
+    static com.refinedmods.refinedstorage.api.autocrafting.task.ICraftingTask beforeFluidReload;
+
+    // Use Forge's EntityPlaceEvent path, as an actual player placement does.
+    static TileEntity place(ServerWorld level, BlockPos target, String path, net.minecraft.util.Direction face) {
+        ItemStack held = new ItemStack(Registry.ITEM.get(new ResourceLocation("refinedstorage", path)));
+        owner.setItemInHand(net.minecraft.util.Hand.MAIN_HAND, held);
+        BlockPos support = target.relative(face.getOpposite());
+        net.minecraft.util.math.BlockRayTraceResult hit = new net.minecraft.util.math.BlockRayTraceResult(
+                net.minecraft.util.math.vector.Vector3d.atCenterOf(support), face, support, false);
+        check(held.useOn(new net.minecraft.item.ItemUseContext(owner, net.minecraft.util.Hand.MAIN_HAND, hit))
+                .consumesAction() && !level.isEmptyBlock(target), "Failed placement " + path);
+        return level.getBlockEntity(target);
+    }
+
     static TileEntity oldDrive;
     static ItemStack savedDisk;
     static Task keyJob, keyWork, keyGlass, wrongGlass, keyFluid;
@@ -151,7 +166,188 @@ public final class LegacyFactoryTest {
         return stack;
     }
 
+
+    private static final TileEntity[][] sources = new TileEntity[2][3];
+    private static final Task[] stocks = new Task[2];
+    private static final TeamData[] stockTeams = new TeamData[2];
+    private static Task targets;
+
+    static TileEntity connect(ServerWorld level, BlockPos pos, Direction face, boolean fluid) {
+        TileEntity power = block(level, pos.below(2), "refinedstorage:creative_controller");
+        block(level, pos.below(), "refinedstorage:cable");
+        level.setBlockAndUpdate(pos, Registry.BLOCK.get(new ResourceLocation("refinedstorage:external_storage"))
+                .defaultBlockState().setValue(com.refinedmods.refinedstorage.block.BlockDirection.ANY.getProperty(), face));
+        if (fluid) ((com.refinedmods.refinedstorage.tile.ExternalStorageTile)level.getBlockEntity(pos)).getNode()
+                .setType(com.refinedmods.refinedstorage.tile.config.IType.FLUIDS);
+        return power;
+    }
+
+    // Two independent networks see opposite faces of one barrel. A third sees an identical private barrel.
+    static void linkedSums(ServerWorld level) throws Exception {
+        BlockPos shared = level.getSharedSpawnPos().above(64).east(5);
+        if (tick == 1) {
+            for (int k = 0; k < 2; k++) {
+                BlockPos common = shared.above(k * 6);
+                BlockPos separate = common.east(6);
+                for (BlockPos pos : new BlockPos[]{common, separate}) {
+                    if (k == 0) ((net.minecraft.inventory.IInventory)block(level, pos, "minecraft:barrel"))
+                            .setItem(0, new ItemStack(Items.BREAD, 32));
+                    else tank(level, pos).fill(new FluidStack(Fluids.WATER, 500), FluidAction.EXECUTE);
+                }
+                sources[k][0] = connect(level, common.west(), Direction.EAST, k == 1);
+                sources[k][1] = connect(level, common.east(), Direction.WEST, k == 1);
+                sources[k][2] = connect(level, separate.west(), Direction.EAST, k == 1);
+                stockTeams[k] = file.getData(new UUID(16, 62 + k));
+                stocks[k] = sumTask(k == 0 ? "item_stock" : "fluid_stock", k == 0 ? "minecraft:bread" : "minecraft:water");
+            }
+            targets = sumTask("external_targets", "");
+            file.refreshIDMap();
+        }
+        if (tick == 330) level.removeBlock(shared.west().below(), false);
+        if (tick == 410) place(level, shared.west().below(), "cable", Direction.UP);
+        if (tick != 240 && tick != 260 && tick != 280 && tick != 300 && tick != 390 && tick != 500) return;
+        Class<?> links = Class.forName("dev.nstut.questweft.Bindings");
+        java.lang.reflect.Method of = links.getDeclaredMethod("of", net.minecraft.server.MinecraftServer.class);
+        java.lang.reflect.Method bind = links.getDeclaredMethod("bind", UUID.class, TileEntity.class);
+        java.lang.reflect.Method add = links.getDeclaredMethod("add", UUID.class, TileEntity.class);
+        of.setAccessible(true);
+        bind.setAccessible(true);
+        add.setAccessible(true);
+        Object registry = of.invoke(null, level.getServer());
+        for (int k = 0; k < 2; k++) {
+            if (tick >= 390 && k == 1) continue;
+            TileEntity[] group = sources[k];
+            TeamData ownerTeam = stockTeams[k];
+            if (tick <= 300) {
+                int first = tick == 280 ? 1 : 0;
+                int second = tick == 260 ? 2 : 1 - first;
+                check((boolean)bind.invoke(registry, ownerTeam.uuid, group[first])
+                        && (boolean)add.invoke(registry, ownerTeam.uuid, group[second])
+                        && !(boolean)add.invoke(registry, rival.uuid, group[first]), "Link pair");
+            }
+            measure.invoke(stocks[k], ownerTeam, level.getServer());
+            measure.invoke(stocks[k], rival, level.getServer());
+            measure.invoke(targets, ownerTeam, level.getServer());
+            java.lang.reflect.Field field = Class.forName("dev.nstut.questweft.MeasurementTask").getDeclaredField("probe");
+            field.setAccessible(true);
+            Metrics.MultiProbe probe = (Metrics.MultiProbe)field.get(stocks[k]);
+            String filter = k == 0 ? "minecraft:bread" : "minecraft:water";
+            long left = probe.read(group[0], filter), right = probe.read(group[1], filter);
+            long sum = ownerTeam.getProgress(stocks[k]);
+            long unique = ownerTeam.getProgress(targets);
+            System.out.println("RS_SUM tick=" + tick + " filter=" + filter + " left=" + left + " right=" + right
+                    + " sum=" + sum + " targets=" + unique + " rival=" + rival.getProgress(stocks[k]));
+            long unit = k == 0 ? 32 : 500;
+            if (tick == 390) {
+                check(left == 0 && right == unit && sum == unit && unique == 1, "Disconnected bus");
+            } else {
+                check(left == unit && right == unit && sum == (tick == 260 ? unit * 2 : 0)
+                        && unique == (tick == 260 ? 2 : 1), "Shared storage alias");
+            }
+            check(rival.getProgress(stocks[k]) == 0, "Rival stock");
+        }
+    }
+
+    static Task sumTask(String kind, String filter) {
+        Task task = TaskType.createTask(quest, "questweft_refined_storage:" + kind);
+        task.id = file.newID();
+        CompoundNBT tag = new CompoundNBT();
+        tag.putString("filter", filter);
+        tag.putString("scope", "LINKED");
+        tag.putString("aggregation", "SUM");
+        tag.putLong("threshold", 2048);
+        task.readData(tag);
+        task.onCreated();
+        return task;
+    }
+
+    private static Task availability;
+    private static TileEntity original;
+
+    static void observeChunk(ServerWorld level) throws Exception {
+        final int chunk = 110;
+        BlockPos pos = new BlockPos(chunk * 16 + 6, 24, chunk * 16 + 6);
+        if (tick == 250 || tick == 570) {
+            level.setChunkForced(chunk, chunk, true);
+            level.getChunk(chunk, chunk);
+        }
+        if (tick == 280) {
+            original = block(level, pos, "refinedstorage:creative_controller");
+            block(level, pos.east(), "refinedstorage:cable");
+            Class<?> links = Class.forName("dev.nstut.questweft.Bindings");
+            java.lang.reflect.Method of = links.getDeclaredMethod("of", net.minecraft.server.MinecraftServer.class);
+            java.lang.reflect.Method bind = links.getDeclaredMethod("bind", UUID.class, TileEntity.class);
+            of.setAccessible(true);
+            bind.setAccessible(true);
+            check((boolean)bind.invoke(of.invoke(null, level.getServer()), observer.uuid, original), "Remote link");
+            availability = TaskType.createTask(quest, "questweft_refined_storage:online");
+            availability.id = file.newID();
+            CompoundNBT tag = new CompoundNBT();
+            tag.putLong("threshold", 1);
+            tag.putInt("duration", 300);
+            tag.putString("scope", "LINKED");
+            availability.readData(tag);
+            availability.onCreated();
+            file.refreshIDMap();
+        }
+        if (tick >= 340 && tick <= 710) {
+            measure.invoke(availability, observer, level.getServer());
+            measure.invoke(availability, rival, level.getServer());
+        }
+        if (tick == 399 || tick == 560 || tick == 710) {
+            boolean loaded = level.getChunkSource().getChunkNow(chunk, chunk) != null;
+            long progress = observer.getProgress(availability);
+            System.out.println("RS_CHUNK tick=" + tick + " loaded=" + loaded + " progress=" + progress
+                    + " rival=" + rival.getProgress(availability));
+            check(loaded == (tick != 560) && rival.getProgress(availability) == 0, "Chunk load state");
+            check(tick == 560 ? progress == 0 : progress >= 40, "Chunk uptime");
+            if (tick != 399) check(Metrics.identity(new ResourceLocation("questweft_refined_storage:online"), original) == null,
+                    "Loaded a stale endpoint");
+            if (tick == 710) check(level.getBlockEntity(pos) != original, "Expected newly loaded tile");
+        }
+        if (tick == 400 || tick == 710) level.setChunkForced(chunk, chunk, false);
+    }
+
     private static BlockPos sharedTarget;
+    private static TeamData observer, rival;
+    private static Task uptime;
+    private static java.lang.reflect.Method measure;
+
+    // Exercise real Core sampling on every server tick for two deterministic teams.
+    static void observeSharedTarget(ServerWorld level) throws Exception {
+        if (tick == 100) {
+            observer = file.getData(new UUID(16, 51));
+            rival = file.getData(new UUID(16, 52));
+            Class<?> links = Class.forName("dev.nstut.questweft.Bindings");
+            java.lang.reflect.Method of = links.getDeclaredMethod("of", net.minecraft.server.MinecraftServer.class);
+            java.lang.reflect.Method bind = links.getDeclaredMethod("bind", UUID.class, TileEntity.class);
+            of.setAccessible(true);
+            bind.setAccessible(true);
+            Object registry = of.invoke(null, level.getServer());
+            check((boolean)bind.invoke(registry, observer.uuid, extControl)
+                    && !(boolean)bind.invoke(registry, rival.uuid, extControl), "External link ownership");
+            uptime = TaskType.createTask(quest, "questweft_refined_storage:external_targets");
+            uptime.id = file.newID();
+            CompoundNBT tag = new CompoundNBT();
+            tag.putLong("threshold", 1);
+            tag.putInt("duration", 200);
+            tag.putString("scope", "LINKED");
+            uptime.readData(tag);
+            uptime.onCreated();
+            file.refreshIDMap();
+            measure = uptime.getClass().getDeclaredMethod("measure", TeamData.class, net.minecraft.server.MinecraftServer.class);
+            measure.setAccessible(true);
+        }
+        if (tick < 100 || tick > 225) return;
+        measure.invoke(uptime, observer, level.getServer());
+        measure.invoke(uptime, rival, level.getServer());
+        if (tick == 139 || tick == 160 || tick == 225) {
+            System.out.println("RS_UPTIME tick=" + tick + " progress=" + observer.getProgress(uptime)
+                    + " rival=" + rival.getProgress(uptime));
+            check(observer.getProgress(uptime) == (tick == 160 ? 0 : 40) && rival.getProgress(uptime) == 0,
+                    "External uptime");
+        }
+    }
 
     // Both dedicated fixtures address the same barrel from different pairs of faces.
     static void externalTargets(ServerWorld level) throws Exception {
@@ -233,7 +429,7 @@ public final class LegacyFactoryTest {
             keyGlass = task("questweft_refined_storage:processing_job","glass",glass);
             wrongGlass = task("questweft_refined_storage:processing_job","glass",lava);
             keyFluid = task("questweft_refined_storage:fluid_job","lava",lava);
-            net.minecraftforge.common.util.FakePlayer owner = new net.minecraftforge.common.util.FakePlayer(level,
+            owner = new net.minecraftforge.common.util.FakePlayer(level,
                     new com.mojang.authlib.GameProfile(UUID.nameUUIDFromBytes(
                             "OfflinePlayer:PatternAuthor".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "PatternAuthor"));
             check(level.getServer().getCommands().performCommand(owner.createCommandSourceStack(),
@@ -253,7 +449,12 @@ public final class LegacyFactoryTest {
             work = task("questweft_refined_storage:internal_craft", "iron_nugget");
             file.refreshIDMap();
         }
-        if (Boolean.getBoolean("questweft.verifyExample")) externalTargets(level);
+        if (Boolean.getBoolean("questweft.verifyExample")) {
+            externalTargets(level);
+            observeSharedTarget(level);
+            observeChunk(level);
+            linkedSums(level);
+        }
         checkRsFaces(level);
         if (tick == 120 || tick == 140 || tick == 155 || tick == 175) {
             com.refinedmods.refinedstorage.api.network.INetwork net = crafter.getNode().getNetwork();
@@ -290,8 +491,8 @@ public final class LegacyFactoryTest {
                     System.out.println("RS_ALIAS slots=3 unique=2 capacity=2000 matched=1 mismatch=0 invalid=4");
                 }
                 if (tick == 155) {
-                    block(level, origin.west(2), "refinedstorage:cable");
-                    net.getNodeGraph().invalidate(Action.PERFORM, level, origin);
+                    place(level, origin.west(2), "cable", Direction.WEST);
+                    System.out.println("RS_PLACE cable=useOn");
                 }
             }
         }
@@ -304,9 +505,9 @@ public final class LegacyFactoryTest {
         }
         if (tick == 385) {
             com.refinedmods.refinedstorage.tile.DiskDriveTile replacement =
-                    (com.refinedmods.refinedstorage.tile.DiskDriveTile)block(level,origin.west(4),"refinedstorage:disk_drive");
+                    (com.refinedmods.refinedstorage.tile.DiskDriveTile)place(level,origin.west(4),"disk_drive",net.minecraft.util.Direction.WEST);
             check(replacement.getNode().getDisks().insertItem(0,savedDisk,false).isEmpty(), "Reinsert disk");
-            crafter.getNode().getNetwork().getNodeGraph().invalidate(Action.PERFORM,level,origin);
+
         }
         if (tick == 379 || tick == 415) {
             ResourceLocation online = new ResourceLocation("questweft_refined_storage:online");
@@ -433,14 +634,43 @@ public final class LegacyFactoryTest {
                 external.removeItem(0, 1);
                 check(net.insertFluidTracked(new FluidStack(Fluids.LAVA, 400), 400).isEmpty(), "Partial lava rejected");
                 lavaSent = true;
-                finishLava = tick + 8;
+                beforeFluidReload = manager.getTasks().iterator().next();
+                manager.readFromNbt(manager.writeToNbt(new CompoundNBT()));
+                finishLava = tick + 20;
             }
             if (tick == finishLava) {
+                check(manager.getTasks().size() == 1 && manager.getTask(beforeFluidReload.getId()) != null
+                        && manager.getTask(beforeFluidReload.getId()) != beforeFluidReload, "Waiting fluid task restore");
                 check(rs.getProgress(fluidJob) == 0, "Partial fluid credited");
+                System.out.println("RS_FLUID_RELOAD partial=400 jobs=0 restored=1");
                 check(net.insertFluidTracked(new FluidStack(Fluids.LAVA, 600), 600).isEmpty(), "Lava retry rejected");
             }
         }
         if (tick == 600) {
+            com.refinedmods.refinedstorage.api.network.INetwork net = crafter.getNode().getNetwork();
+            check(net.insertItem(new ItemStack(Items.SAND), 1, Action.PERFORM).isEmpty(), "Replacement sand");
+            check(net.getCraftingManager().request(crafter, new ItemStack(Items.GLASS), 1) != null, "Replacement request");
+        }
+        if (tick == 660) {
+            check(external.getItem(0).getItem() == Items.SAND
+                    && !crafter.getNode().getNetwork().getCraftingManager().getTasks().isEmpty(), "No waiting request");
+            level.removeBlock(crafter.getBlockPos(), false);
+            place(level, crafter.getBlockPos(), "crafter", net.minecraft.util.Direction.EAST);
+        }
+        if (tick == 690) {
+            CrafterTile replacement = (CrafterTile)level.getBlockEntity(crafter.getBlockPos());
+            check(replacement.getNode().getNetwork() != null, "Replacement crafter did not join network");
+            check(replacement.getNode().getNetwork().insertItemTracked(new ItemStack(Items.GLASS), 1).isEmpty(),
+                    "Late glass rejected");
+            System.out.println("RS_LATE_GLASS inserted=1 network=active");
+        }
+        if (tick == 725) {
+            ResourceLocation online = new ResourceLocation("questweft_refined_storage:online");
+            check(Metrics.identity(online, crafter) == null
+                    && Metrics.identity(online, level.getBlockEntity(crafter.getBlockPos())) != null,
+                    "Replacement endpoint identity");
+            System.out.println("RS_CRAFTER dispatched=1 detached=unavailable additionalJobs="
+                    + (rs.getProgress(externalJob) - 1));
             check(lavaSent && rs.getProgress(fluidJob) == 1 && rs.getProgress(externalJob) == 1
                     && unbound.getProgress(externalJob) == 0 && unbound.getProgress(fluidJob) == 0,
                     "External or fluid credit");

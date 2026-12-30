@@ -34,13 +34,13 @@ Link a powered endpoint. Network readings count active devices. Shared readings 
 
 Use `external_targets` to count distinct loaded block entities facing active external storage nodes. Two faces against one barrel count once. A missing block entity contributes zero. An endpoint can expose several inventories, and separate blocks can hide a shared remote store. This metric counts endpoints, so it cannot establish unique contents across remote inventories or across mods.
 
-When two active external storage nodes expose the same loaded block entity for the same resource type, the corresponding stock objective reports an unavailable reading. The upstream cache has already combined the two views. Remove the redundant connection and wait for the network to refresh before checking stock again.
+When two active external storage nodes expose the same loaded block entity for the same resource type, the corresponding stock objective reports an unavailable reading. The upstream cache has already combined the two views. This also applies to a SUM across independent networks connected to the same physical block. Questweft rejects the entire ambiguous total even when each network sees the block only once. Remove the redundant connection, select just one network, or use distinct storage blocks and wait for the network to refresh. For example, two independent networks viewing one barrel of 32 bread cannot satisfy a target of 64. Two separate barrels with 32 each can. The same rule protects fluid totals. The `external_targets` objective can count the shared endpoint exactly once.
 
 ## Restricting disk objectives
 
 Select a disk item or type its registry ID followed by an NBT subset. For example, `refinedstorage:1k_storage_disk{tier:7}` checks an integer tag named `tier` set to seven. This is an example custom tag. An ordinary untagged disk will not match it. A nondisk, missing item, invalid SNBT or filter longer than 512 characters makes the reading unavailable.
 
-Network disk readings group copies by storage UUID. Copying a disk stack cannot multiply the measured capacity of a shared disk. Use distinct empty disks with distinct storage IDs. If the same backing is mounted twice, back up the world, stop writes and unmount the duplicate before relying on stock totals.
+Network disk readings and sums across drives group copies by storage UUID. A percentage sum with overlapping disks is unavailable because its denominator would depend on link order. Copying a disk stack cannot multiply the measured capacity of a shared disk. Use distinct empty disks with distinct storage IDs. If the same backing is mounted twice, back up the world, stop writes and unmount the duplicate before relying on stock totals.
 
 ## Internal craft
 
