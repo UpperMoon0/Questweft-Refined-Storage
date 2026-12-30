@@ -1,6 +1,6 @@
 # Questweft Refined Storage workshop
 
-Use a disposable world with the [matching dependencies](../README.md). These chapters are preview fixtures awaiting in-game import checks. The loose SNBT files beside this guide are task fragments for manual editing.
+Use a disposable world with the [matching dependencies](../README.md). See the [shared chapter imports and native editor captures](https://github.com/UpperMoon0/Questweft/blob/feat/initial-implementation/docs/evidence/pantry/README.md) for the tested builds. The import check covers the task definition and editor display. The loose SNBT files beside this guide are task fragments for manual editing.
 
 For a server-tested chapter, use the [Forge 1.16.5 order trial](../docs/evidence/1.16.5/README.md#install-the-playable-chapter) or the [Forge 1.20.1 foundry](../docs/evidence/1.20.1/README.md#play-the-chapter). These have separate task IDs and dependencies. See the [editor captures and import results](../docs/acceptance.md#editor-and-chapter-evidence).
 
