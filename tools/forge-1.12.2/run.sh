@@ -23,8 +23,10 @@ cd "$work"
 sha256sum mods/*.jar
 touch fresh-trial
 printf '%s\n' server-ip=127.0.0.1 server-port=25589 online-mode=false level-type=FLAT level-seed=1122 generate-structures=false snooper-enabled=false view-distance=3 >server.properties
+fluids=false
+if [[ ${3:-} == fluids ]]; then fluids=true; fi
 topology=false
 if [[ ${3:-} == topology ]]; then topology=true; fi
-timeout 150 java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -Xmx1g -Dtrial=true -Dtopology="$topology" -jar forge-*.jar nogui >server.log 2>&1
+timeout 150 java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -Xmx1g -Dtrial=true -Dfluids="$fluids" -Dtopology="$topology" -jar forge-*.jar nogui >server.log 2>&1
 grep 'TRIAL ' server.log
 grep -q 'TRIAL PASS' server.log

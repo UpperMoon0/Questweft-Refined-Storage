@@ -16,6 +16,9 @@ final class StockFilter {
     }
 
     static boolean disk(String filter) {
+        MediumFilter selection = MediumFilter.parse(filter);
+        if (selection == null) return false;
+        filter = selection.id;
         int tier = metadata(filter);
         if (tier < 0 || tier > 4) return false;
         String id = filter.split("@", -1)[0];

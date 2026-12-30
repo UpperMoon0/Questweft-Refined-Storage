@@ -5,6 +5,8 @@ import com.feed_the_beast.ftbquests.quest.task.TaskType;
 import dev.nstut.questweft.api.Metrics;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraftforge.common.capabilities.*;
+import net.minecraftforge.fluids.*;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -80,6 +82,30 @@ public final class TrafficTrial {
         block.onBlockPlacedBy(world, pos, world.getBlockState(pos), builder, new ItemStack(block, 1, meta));
         return world.getTileEntity(pos);
     }
+
+    private static void installFluids(WorldServer world) {
+        UUID id = UUID.nameUUIDFromBytes("OfflinePlayer:WeftRS".getBytes(StandardCharsets.UTF_8));
+        builder = new FakePlayer(world, new GameProfile(id, "WeftRS"));
+        target = place(world, ROOT, RSBlocks.CONTROLLER, 0);
+        for (BlockPos p : new BlockPos[]{ROOT.north(), ROOT.south()})
+            place(world, p, RSBlocks.DISK_DRIVE, 0);
+        TileNode<?> from = (TileNode<?>)place(world, ROOT.west(), RSBlocks.IMPORTER, 0);
+        TileNode<?> to = (TileNode<?>)place(world, ROOT.east(), RSBlocks.EXPORTER, 0);
+        NetworkNodeImporter importer = (NetworkNodeImporter)from.getNode();
+        NetworkNodeExporter exporter = (NetworkNodeExporter)to.getNode();
+        importer.setDirection(EnumFacing.WEST);
+        exporter.setDirection(EnumFacing.EAST);
+        importer.setType(1);
+        exporter.setType(1);
+        exporter.getFluidFilters().setFluid(0, water(1000));
+        importer.markDirty();
+        exporter.markDirty();
+        energy = ((com.raoulvdberge.refinedstorage.api.network.INetwork)target).getEnergy();
+        energy.setStored(energy.getCapacity());
+    }
+
+    private static com.raoulvdberge.refinedstorage.api.energy.IEnergy energy;
+    private static int before;
 
     static void build(WorldServer world) {
         UUID id = UUID.nameUUIDFromBytes("OfflinePlayer:WeftRS".getBytes(StandardCharsets.UTF_8));
@@ -180,6 +206,7 @@ public final class TrafficTrial {
                 for (BlockPos pos : new BlockPos[]{ROOT.west(), RIGHT}) {
                     ItemStack stack = new ItemStack(RSItems.STORAGE_DISK, 1, 1);
                     RSItems.STORAGE_DISK.onUpdate(stack, world, builder, 0, false);
+                    if (pos.equals(RIGHT)) stack.setStackDisplayName("Alpha");
                     check(drive(world, pos).getDisks().insertItem(0, stack, false).isEmpty(), "disk");
                 }
                 break;
@@ -187,6 +214,14 @@ public final class TrafficTrial {
                 inspectSide(world, ROOT, 2);
                 inspectSide(world, RIGHT, 2);
                 filters("refinedstorage:storage_disk@1");
+                String base = "refinedstorage:storage_disk@1", named = base + "{display:{Name:Alpha}}";
+                for (String prefix : new String[]{"", "network_"}) {
+                    check(read(prefix + "disks", named) == 1 && read(prefix + "disk_capacity", named) == 4000, "named disk");
+                    check(read(prefix + "disks", base + "{display:{Name:Beta}}") == 0, "different disk");
+                    for (String key : new String[]{"disks", "disk_capacity", "disk_used", "disk_percent"})
+                        check(read(prefix + key, base + "{bad") == -1, "malformed NBT");
+                }
+                System.out.println("TRIAL local and network Alpha=1 capacity=4000 Beta=0 malformed=-1");
                 world.setBlockToAir(ROOT.east());
                 break;
             case 210:
@@ -227,12 +262,96 @@ public final class TrafficTrial {
         }
     }
 
+    private static final class Dock extends FluidTank implements ICapabilityProvider {
+        Dock() { super(4000); }
+        @Override public boolean hasCapability(Capability<?> capability, net.minecraft.util.EnumFacing side) {
+            return capability == net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY;
+        }
+        @Override public <T> T getCapability(Capability<T> capability, net.minecraft.util.EnumFacing side) {
+            return hasCapability(capability, side) ? net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY.cast(this) : null;
+        }
+    }
+
+    private static final Dock source = new Dock(), sink = new Dock();
+
+    @SubscribeEvent public static void attach(net.minecraftforge.event.AttachCapabilitiesEvent<TileEntity> event) {
+        if (!Boolean.getBoolean("fluids") || !(event.getObject() instanceof net.minecraft.tileentity.TileEntityNote)) return;
+        event.addCapability(new net.minecraft.util.ResourceLocation("traffictrial:tank"), new ICapabilityProvider() {
+            @Override public boolean hasCapability(Capability<?> cap, net.minecraft.util.EnumFacing side) {
+                return source.hasCapability(cap, side);
+            }
+            @Override public <T> T getCapability(Capability<T> cap, net.minecraft.util.EnumFacing side) {
+                Dock tank = event.getObject().getPos().equals(ROOT.west(2)) ? source : sink;
+                return tank.getCapability(cap, side);
+            }
+        });
+    }
+
+    private static FluidStack water(int amount) { return new FluidStack(FluidRegistry.WATER, amount); }
+
+    private static void auditFluids(int stored, int delivered, int received) throws Exception {
+        long stock = read("fluid_stock", "water");
+        System.out.println("TRIAL fluid tick=" + tick + " source=" + source.getFluidAmount() + " sink=" + sink.getFluidAmount()
+                + " stored=" + stock + " importedMillibucketTicks=" + imports + " exportedMillibucketTicks=" + exports);
+        check(stock == stored && sink.getFluidAmount() == 4000 && source.getFluidAmount() == 0, "fluid conservation");
+        check(imports == 20L * received && exports == 20L * delivered, "fluid windows");
+    }
+
+    private static void fluidTrial(MinecraftServer server, WorldServer world) throws Exception {
+        if (tick == 1) {
+            world.getChunk(ROOT);
+            world.setBlockState(ROOT.west(2), Blocks.NOTEBLOCK.getDefaultState());
+            world.setBlockState(ROOT.east(2), Blocks.NOTEBLOCK.getDefaultState());
+            sink.fill(water(4000), true);
+            installFluids(world);
+        }
+        if (tick == 80) {
+            ItemStack stack = new ItemStack(RSItems.FLUID_STORAGE_DISK, 1, 0);
+            RSItems.FLUID_STORAGE_DISK.onUpdate(stack, world, builder, 0, false);
+            check(drive(world, ROOT.north()).getDisks().insertItem(0, stack, false).isEmpty(), "fluid disk");
+        }
+        if (tick == 129) before = energy.getStored();
+        if (tick == 149) {
+            int after = energy.getStored();
+            long measured = read("consumed_energy", "");
+            System.out.println("TRIAL energy before=" + before + " after=" + after
+                    + " measured=" + measured + " demand=" + read("demand", ""));
+            check(before > after && measured == before - after, "FE debit");
+        }
+        if (tick < 150) return;
+        long in = read("imported_fluid", ""), out = read("exported_fluid", "");
+        check(in >= 0 && out >= 0 && read("imported_items", "") == 0 && read("exported_items", "") == 0, "flow isolation");
+        imports += in;
+        exports += out;
+        if (tick == 150) {
+            source.fill(water(1500), true);
+        } else if (tick == 350) {
+            auditFluids(1500, 0, 1500);
+            sink.drain(500, true);
+        } else if (tick == 550) {
+            auditFluids(1000, 500, 1500);
+            sink.drain(1000, true);
+        } else if (tick == 750) {
+            auditFluids(0, 1500, 1500);
+            source.fill(sink.drain(250, true), true);
+        } else if (tick == 950) {
+            auditFluids(0, 1750, 1750);
+            System.out.println("TRIAL PASS");
+            server.initiateShutdown();
+        }
+    }
+
     @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event) throws Exception {
         if (!Boolean.getBoolean("trial") || event.phase != TickEvent.Phase.END) return;
         MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
         check(server.isDedicatedServer() && !server.isServerInOnlineMode()
                 && new java.io.File("fresh-trial").exists(), "disposable only");
         WorldServer world = server.getWorld(0);
+        if (Boolean.getBoolean("fluids")) {
+            tick++;
+            fluidTrial(server, world);
+            return;
+        }
         if (Boolean.getBoolean("topology")) {
             tick++;
             topology(server, world);

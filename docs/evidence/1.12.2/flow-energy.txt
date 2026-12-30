@@ -1,0 +1,13 @@
+ebdf868db673b2a22233e5e08e7c14ad937b10e2997c4c28a4511ffdd2544f8d  mods/KDvYkUg3.jar
+623fc574f0227fec6cc9e26c3879a605f9b4499c0078ff085291901a5495a6ac  mods/ftb-library-237167.jar
+3f6a674ac0d8678fd0b127e6930199f32848fe47d1689e44c72976bfb24c7385  mods/ftb-quests-289412.jar
+cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b  mods/item-filters-309674.jar
+d48b2f5bb1fee25772370427e7850e1d6c89abeb76f2143f9d6b71fc191f8405  mods/questweft-forge-1.12.2-0.0.1.jar
+0db7e3cd794fd2f2c85867793f48ac55e54c3f165bfde6f95b677bc503fbd423  mods/questweft_refined_storage-forge-1.12.2-0.0.1.jar
+2cbfd6b1bc2153662c61f2491a188446207d200da952d7458548b606fbd22c85  mods/trial.jar
+[04:39:40] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:fluidTrial:317]: TRIAL energy before=31695 after=31635 measured=60 demand=3
+[04:39:50] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:auditFluids:294]: TRIAL fluid tick=350 source=0 sink=4000 stored=1500 importedMillibucketTicks=30000 exportedMillibucketTicks=0
+[04:40:00] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:auditFluids:294]: TRIAL fluid tick=550 source=0 sink=4000 stored=1000 importedMillibucketTicks=30000 exportedMillibucketTicks=10000
+[04:40:10] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:auditFluids:294]: TRIAL fluid tick=750 source=0 sink=4000 stored=0 importedMillibucketTicks=30000 exportedMillibucketTicks=30000
+[04:40:21] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:auditFluids:294]: TRIAL fluid tick=950 source=0 sink=4000 stored=0 importedMillibucketTicks=35000 exportedMillibucketTicks=35000
+[04:40:21] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:fluidTrial:339]: TRIAL PASS

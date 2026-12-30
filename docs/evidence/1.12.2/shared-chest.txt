@@ -1,0 +1,35 @@
+proxy1
+ebdf868db673b2a22233e5e08e7c14ad937b10e2997c4c28a4511ffdd2544f8d  mods/KDvYkUg3.jar
+e7f7fbf6caaf6206dbd958fb8f9185f874a405289e62ae3e97209b455a89fb1a  mods/applied-energistics-2-223794.jar
+623fc574f0227fec6cc9e26c3879a605f9b4499c0078ff085291901a5495a6ac  mods/ftb-library-237167.jar
+3f6a674ac0d8678fd0b127e6930199f32848fe47d1689e44c72976bfb24c7385  mods/ftb-quests-289412.jar
+cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b  mods/item-filters-309674.jar
+0c19e84dfc62e8049f03b89bfa9799582d2aeee3db295fb94e32b4c968292314  mods/questweft-forge-1.12.2-0.0.1.jar
+83f4a6dccf2fc84b28520d941dbc17e62822f047da48d1bafde36bf1ffb3bb62  mods/questweft_ae2-forge-1.12.2-0.0.1.jar
+7c2a2587daa676eaff3b6bebc5537aa7a7f7e4e0743818131793470ff1ee876d  mods/questweft_refined_storage-forge-1.12.2-0.0.1.jar
+cba144920e98c58f0fc87d136fe6ecf5ca6ac50291c4a02798faa1abfb0038bb  mods/trial.jar
+[04:31:39] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.SharedChest:sample:93]: PROXIES tick=140 chest=13 meNative=13 rsNative=13 me=13 rs=13
+[04:31:40] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.SharedChest:sample:93]: PROXIES tick=250 chest=13 meNative=26 rsNative=26 me=26 rs=26
+[04:31:45] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.SharedChest:sample:93]: PROXIES tick=360 chest=7 meNative=14 rsNative=14 me=14 rs=14
+[04:31:51] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.SharedChest:sample:93]: PROXIES tick=470 chest=7 meNative=7 rsNative=7 me=7 rs=7
+[04:31:56] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.SharedChest:sample:93]: PROXIES tick=580 chest=7 meNative=0 rsNative=7 me=0 rs=7
+[04:32:02] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.SharedChest:sample:93]: PROXIES tick=690 chest=7 meNative=0 rsNative=0 me=0 rs=0
+java.lang.AssertionError: shared stock
+java.lang.AssertionError: shared stock
+proxy2
+ebdf868db673b2a22233e5e08e7c14ad937b10e2997c4c28a4511ffdd2544f8d  mods/KDvYkUg3.jar
+e7f7fbf6caaf6206dbd958fb8f9185f874a405289e62ae3e97209b455a89fb1a  mods/applied-energistics-2-223794.jar
+623fc574f0227fec6cc9e26c3879a605f9b4499c0078ff085291901a5495a6ac  mods/ftb-library-237167.jar
+3f6a674ac0d8678fd0b127e6930199f32848fe47d1689e44c72976bfb24c7385  mods/ftb-quests-289412.jar
+cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b  mods/item-filters-309674.jar
+d48b2f5bb1fee25772370427e7850e1d6c89abeb76f2143f9d6b71fc191f8405  mods/questweft-forge-1.12.2-0.0.1.jar
+8100df08ab9c5473a233e45f1f9ed486a41a9b36e738aa71c472557be9217d37  mods/questweft_ae2-forge-1.12.2-0.0.1.jar
+0db7e3cd794fd2f2c85867793f48ac55e54c3f165bfde6f95b677bc503fbd423  mods/questweft_refined_storage-forge-1.12.2-0.0.1.jar
+ab7df0b6c1011b08e748bad82df0a03af11747787df075bdccae0f7704d0f788  mods/trial.jar
+[04:38:03] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.SharedChest:sample:95]: PROXIES tick=140 chest=13 meNative=13 rsNative=13 me=13 rs=13 meTargets=1 rsTargets=1
+[04:38:04] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.SharedChest:sample:95]: PROXIES tick=250 chest=13 meNative=26 rsNative=26 me=13 rs=13 meTargets=1 rsTargets=1
+[04:38:10] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.SharedChest:sample:95]: PROXIES tick=360 chest=7 meNative=14 rsNative=14 me=7 rs=7 meTargets=1 rsTargets=1
+[04:38:15] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.SharedChest:sample:95]: PROXIES tick=470 chest=7 meNative=7 rsNative=7 me=7 rs=7 meTargets=1 rsTargets=1
+[04:38:21] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.SharedChest:sample:95]: PROXIES tick=580 chest=7 meNative=0 rsNative=7 me=0 rs=7 meTargets=0 rsTargets=1
+[04:38:26] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.SharedChest:sample:95]: PROXIES tick=690 chest=7 meNative=0 rsNative=0 me=0 rs=0 meTargets=0 rsTargets=0
+[04:38:26] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.SharedChest:tick:147]: PROXIES PASS

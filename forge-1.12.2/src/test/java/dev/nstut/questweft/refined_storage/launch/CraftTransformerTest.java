@@ -46,8 +46,9 @@ public class CraftTransformerTest {
     }
 
     @Test public void verifyBothDeviceHooksAgainstPinnedNodes() throws Exception {
-        for (String suffix : new String[]{"Importer", "Exporter"}) {
-            String name = "com.raoulvdberge.refinedstorage.apiimpl.network.node.NetworkNode" + suffix;
+        for (String suffix : new String[]{"Importer", "Exporter", "Controller"}) {
+            String name = suffix.equals("Controller") ? "com.raoulvdberge.refinedstorage.tile.TileController"
+                    : "com.raoulvdberge.refinedstorage.apiimpl.network.node.NetworkNode" + suffix;
             try (InputStream in = getClass().getResourceAsStream("/" + name.replace('.', '/') + ".class")) {
                 ClassWriter writer = new ClassWriter(0);
                 new ClassReader(in).accept(writer, 0);

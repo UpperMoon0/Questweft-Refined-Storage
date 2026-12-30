@@ -11,6 +11,8 @@ public final class CraftTransformer implements IClassTransformer, Opcodes {
     private static final String STACK = "Lnet/minecraft/item/ItemStack;";
 
     @Override public byte[] transform(String name, String mapped, byte[] original) {
+        if (original != null && "com.raoulvdberge.refinedstorage.tile.TileController".equals(mapped))
+            return energy(original);
         String base = "com.raoulvdberge.refinedstorage.apiimpl.network.node.NetworkNode";
         if (original != null && ((base + "Importer").equals(mapped) || (base + "Exporter").equals(mapped))) {
             return traffic(original, mapped.endsWith("Importer"));
@@ -75,6 +77,33 @@ public final class CraftTransformer implements IClassTransformer, Opcodes {
         return true;
     }
 
+    private static byte[] energy(byte[] original) {
+        ClassNode owner = new ClassNode();
+        new ClassReader(original).accept(owner, 0);
+        String api = "com/raoulvdberge/refinedstorage/api/";
+        String descriptor = "(IL" + api + "util/Action;)I";
+        int calls = 0;
+        for (MethodNode method : owner.methods) {
+            if (!method.name.equals("update") && !method.name.equals("func_73660_a")) continue;
+            if (!method.desc.equals("()V")) continue;
+            for (AbstractInsnNode insn : method.instructions.toArray()) {
+                if (!(insn instanceof MethodInsnNode)) continue;
+                MethodInsnNode call = (MethodInsnNode)insn;
+                if (!call.owner.equals(api + "energy/IEnergy") || !call.name.equals("extract")
+                        || !call.desc.equals(descriptor)) continue;
+                method.instructions.insertBefore(insn, new VarInsnNode(ALOAD, 0));
+                method.instructions.set(insn, new MethodInsnNode(INVOKESTATIC,
+                        "dev/nstut/questweft/refined_storage/Traffic", "debit",
+                        "(L" + call.owner + ";IL" + api + "util/Action;L" + api + "network/INetwork;)I", false));
+                calls++;
+            }
+        }
+        if (calls != 2) return original;
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        owner.accept(writer);
+        return writer.toByteArray();
+    }
+
     private static byte[] traffic(byte[] original, boolean inbound) {
         ClassNode owner = new ClassNode();
         new ClassReader(original).accept(owner, 0);
@@ -83,13 +112,25 @@ public final class CraftTransformer implements IClassTransformer, Opcodes {
         String handler = "Lnet/minecraftforge/items/IItemHandler;";
         String signature = inbound ? "(" + STACK + "I)" + STACK : "(" + handler + STACK + "Z)" + STACK;
         String hook = "dev/nstut/questweft/refined_storage/Traffic";
-        int calls = 0;
+        String fluid = "Lnet/minecraftforge/fluids/FluidStack;";
+        String fluidOwner = inbound ? api + "INetwork" : "net/minecraftforge/fluids/capability/IFluidHandler";
+        String fluidSignature = inbound ? "(" + fluid + "I)" + fluid : "(" + fluid + "Z)I";
+        int calls = 0, fluids = 0;
         for (MethodNode method : owner.methods) {
             if (!method.name.equals("update") || !method.desc.equals("()V")) continue;
             for (AbstractInsnNode insn : method.instructions.toArray()) {
                 if (!(insn instanceof MethodInsnNode)) continue;
                 MethodInsnNode call = (MethodInsnNode)insn;
                 if (call.owner.equals(hook)) return original;
+                if (call.owner.equals(fluidOwner) && call.name.equals(inbound ? "insertFluidTracked" : "fill")
+                        && call.desc.equals(fluidSignature)) {
+                    String args = "(L" + fluidOwner + ";" + fluid + (inbound ? "I" : "Z");
+                    method.instructions.insertBefore(insn, new VarInsnNode(ALOAD, 0));
+                    method.instructions.set(insn, new MethodInsnNode(INVOKESTATIC, hook, inbound ? "acceptFluid" : "deliverFluid",
+                            args + "L" + api + "node/INetworkNode;)" + (inbound ? fluid : "I"), false));
+                    fluids++;
+                    continue;
+                }
                 if (!call.owner.equals(receiver) || !call.name.equals(inbound ? "insertItemTracked" : "insertItem")
                         || !call.desc.equals(signature)) continue;
                 String args = inbound ? "L" + receiver + ";" + STACK + "I" : handler + STACK + "Z";
@@ -99,7 +140,7 @@ public final class CraftTransformer implements IClassTransformer, Opcodes {
                 calls++;
             }
         }
-        if (calls != (inbound ? 1 : 2)) return original;
+        if (calls != (inbound ? 1 : 2) || fluids != calls) return original;
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         owner.accept(writer);
         return writer.toByteArray();
