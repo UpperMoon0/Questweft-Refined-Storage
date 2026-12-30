@@ -1,0 +1,8 @@
+boot=2 pid=58843 exit=0 flat seed=1048576 layers=bedrock/1,dirt/2,grass_block/1 dimensions=minecraft:overworld,minecraft:the_end,minecraft:the_nether
+[05:24:14] [Server thread/INFO] [minecraft/DedicatedServer]: Starting minecraft server version 1.16.5
+[05:24:27] [Server thread/INFO] [minecraft/DedicatedServer]: Done (11.950s)! For help, type "help"
+[05:24:32] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.PatternRestart:run:115]: RS_RESUME task=00421dbf-aabc-4c89-b9da-25847c545e33 key=questweft_refined_storage:pattern/dd81abfa-3c3c-3ba0-8b46-66ffba52eec1 received=400 jobs=0
+[05:24:34] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.PatternRestart:run:115]: RS_RESUME task=00421dbf-aabc-4c89-b9da-25847c545e33 key=questweft_refined_storage:pattern/dd81abfa-3c3c-3ba0-8b46-66ffba52eec1 received=999 jobs=0
+[05:24:37] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.PatternRestart:run:122]: RS_RESTART_PASS received=1000 jobs=1 wrong=0 glass=1+1 rival=0
+[05:24:38] [Server thread/INFO] [minecraft/DedicatedServer]: Saved the game
+[05:24:38] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server

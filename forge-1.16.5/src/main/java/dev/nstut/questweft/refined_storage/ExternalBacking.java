@@ -36,13 +36,35 @@ final class ExternalBacking {
         return new java.util.AbstractMap.SimpleImmutableEntry<>(world.dimension(), pos.immutable());
     }
 
-    // The other storage mod is optional. An AE2 multipart cable may itself host an interface.
-    private static boolean bridge(ResourceLocation block) {
+    // Do not query optional integrations or dereference their controllers here.
+    // Different ports can expose one tank, contraption, frequency or pipe network.
+    static boolean bridge(ResourceLocation block) {
         if (block == null) return true;
-        boolean ae = block.getNamespace().equals("appliedenergistics2");
-        boolean rs = block.getNamespace().equals("refinedstorage");
-        String path = block.getPath();
-        return (ae || rs) && (path.equals("interface") || path.equals("fluid_interface"))
-                || ae && path.equals("cable_bus") || rs && path.equals("external_storage");
+        switch (block.toString()) {
+            case "appliedenergistics2:interface":
+            case "appliedenergistics2:fluid_interface":
+            case "appliedenergistics2:cable_bus":
+            case "refinedstorage:interface":
+            case "refinedstorage:fluid_interface":
+            case "refinedstorage:external_storage":
+            case "create:fluid_tank":
+            case "create:creative_fluid_tank":
+            case "create:portable_fluid_interface":
+            case "create:portable_storage_interface":
+            case "mekanism:dynamic_valve":
+            case "mekanism:boiler_valve":
+            case "mekanism:thermal_evaporation_valve":
+            case "mekanism:quantum_entangloporter":
+            case "mekanism:basic_mechanical_pipe":
+            case "mekanism:advanced_mechanical_pipe":
+            case "mekanism:elite_mechanical_pipe":
+            case "mekanism:ultimate_mechanical_pipe":
+            case "mekanismgenerators:fission_reactor_port":
+            case "mekanismgenerators:fusion_reactor_port":
+            case "mekanismgenerators:turbine_vent":
+                return true;
+            default:
+                return false;
+        }
     }
 }

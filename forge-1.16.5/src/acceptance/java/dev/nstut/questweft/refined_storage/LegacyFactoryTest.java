@@ -170,7 +170,26 @@ public final class LegacyFactoryTest {
     private static final TileEntity[] chestNetworks = new TileEntity[3];
     private static final TileEntity[] interfaces = new TileEntity[2];
 
+    private static final TileEntity[] createViews = new TileEntity[2];
+
     static void largeInventory(ServerWorld level) throws Exception {
+        // Keep the ordinary two-adapter run independent of optional mods.
+        BlockPos tankBase = level.getSharedSpawnPos().above(136).north(9);
+        if (net.minecraftforge.fml.ModList.get().isLoaded("create")) {
+            if (tick == 1) {
+                block(level, tankBase, "create:fluid_tank");
+                block(level, tankBase.above(), "create:fluid_tank");
+                createViews[0] = connect(level, tankBase.west(), Direction.EAST, true);
+                createViews[1] = connect(level, tankBase.above().east(), Direction.WEST, true);
+            } else if (tick == 310) {
+                net.minecraftforge.fluids.capability.IFluidHandler lower = level.getBlockEntity(tankBase)
+                        .getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, Direction.WEST).orElseThrow(AssertionError::new);
+                net.minecraftforge.fluids.capability.IFluidHandler upper = level.getBlockEntity(tankBase.above())
+                        .getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, Direction.EAST).orElseThrow(AssertionError::new);
+                check(lower.fill(new FluidStack(Fluids.WATER, 500), FluidAction.EXECUTE) == 500
+                        && upper.getFluidInTank(0).getAmount() == 500, "Create shared tank");
+            }
+        }
         if (tick == 1) {
             BlockPos origin = level.getSharedSpawnPos().above(100).east(5);
             net.minecraft.block.BlockState chest = net.minecraft.block.Blocks.CHEST.defaultBlockState()
@@ -218,6 +237,14 @@ public final class LegacyFactoryTest {
         check(left == 32 && right == 32 && linked.getProgress(stocks[0]) == (index == 1 ? 0 : 64)
                 && linked.getProgress(targets) == index, "Double chest overlap");
         if (tick == 320) {
+            if (createViews[0] != null) {
+                Metrics.Probe fluid = (Metrics.Probe)field.get(stocks[1]);
+                for (TileEntity endpoint : createViews) {
+                    Metrics.Result<Long> result = Metrics.inspect(() -> fluid.read(endpoint, "minecraft:water"));
+                    check(result.value() < 0 && result.reason() == Metrics.Failure.STRUCTURE, "Shared tank stock");
+                }
+                System.out.println("RS_CREATE_TANK inserted=500 upper=500 lowerBus=unavailable upperBus=unavailable");
+            }
             for (TileEntity endpoint : interfaces) {
                 Metrics.Result<Long> result = Metrics.inspect(() -> stock.read(endpoint, "minecraft:bread"));
                 check(result.value() < 0 && result.reason() == Metrics.Failure.STRUCTURE, "Network bridge stock");

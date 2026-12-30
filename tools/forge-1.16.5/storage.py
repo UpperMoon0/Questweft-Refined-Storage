@@ -31,5 +31,8 @@ origin = 'level.players().get(0).blockPosition().above(6)'
 assert text.count(origin) == 1
 text = text.replace(origin, 'level.getSharedSpawnPos().above(12).east(12)')
 out = next((dest / 'src/main').rglob('LegacyMetrics.java')).parent
+if sys.argv[2:] == ["--pattern-restart"]:
+    text = text.replace("run((ServerWorld)event.world);", "PatternRestart.run((ServerWorld)event.world);")
+    shutil.copy(Path(__file__).with_name("PatternRestart.java"), out)
 (out / fixture.name).write_text(text)
 shutil.copy(Path(__file__).with_name('WirelessProbe.java'), out)

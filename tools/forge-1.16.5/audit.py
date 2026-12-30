@@ -82,3 +82,31 @@ assert re.findall(r'RS_CHEST (.*)', events) == [
     'tick=310 left=32 right=32 sum=0 targets=1', 'tick=320 left=32 right=32 sum=64 targets=2']
 assert 'RS_BRIDGE ae=unavailable rs=unavailable' in events
 print('PASS paired chest halves, separate large inventories and both bridge guards')
+
+restart = proof / 'pattern-restart'
+first, second = [(restart / f'boot{i}.log.txt').read_text() for i in (1, 2)]
+pids = []
+for i, log in enumerate((first, second), 1):
+    pids.append(re.match(rf'boot={i} pid=(\d+) exit=0 flat seed=1048576 ', log)[1])
+    assert log.count('Saved the game') == log.count('Stopping server') == 1
+assert pids[0] != pids[1]
+sand, red = re.search(r'RS_LAYOUTS sand=(\S+) red_sand=(\S+)', first).groups()
+orders = re.findall(r'RS_GLASS selected=(\d) sand=(\d) red_sand=(\d) total=(\d) rival=0', first)
+assert orders in ([('0','1','0','1'), ('1','1','1','2')], [('1','0','1','1'), ('0','1','1','2')])
+order, lava = re.search(r'RS_CHECKPOINT task=([0-9a-f-]{36}) key=(\S+) received=400 jobs=0', first).groups()
+assert len({sand, red, lava}) == 3
+assert re.findall(r'RS_RESUME task=(\S+) key=(\S+) received=(\d+) jobs=0', second) == [
+    (order, lava, '400'), (order, lava, '999')]
+assert second.count('RS_RESTART_PASS received=1000 jobs=1 wrong=0 glass=1+1 rival=0') == 1
+config = (restart / '0000000000B22600.snbt').read_text()
+for index, key in enumerate((sand, red, lava, '', sand)):
+    task = config.split(f'id: "0000000000B2261{index}"')[1].split('}')[0]
+    assert f'recipe: "{key}"' in task
+    kind, output = ('fluid_job', 'lava') if index in (2, 4) else ('processing_job', 'glass')
+    assert f'type: "questweft_refined_storage:{kind}"' in task and f'output: "minecraft:{output}"' in task
+for i in (1, 2):
+    ledger = (restart / f'progress{i}.snbt').read_text()
+    amounts = ledger.split('task_progress: {')[1].split('}')[0]
+    values = dict(re.findall(r'0000000000B2261(\d): (\d+)', amounts))
+    assert values == ({'0':'1', '1':'1', '3':'2'} if i == 1 else {'0':'1', '1':'1', '2':'1', '3':'2'})
+print('PASS alternate glass layouts and keyed 400+599+1 mB across server restart')
