@@ -9,6 +9,8 @@
     "InternalCraft",
     "ImportTraffic",
     "ExportTraffic",
+    "MenuAccess",
+    "WirelessAccess",
     "EnergyUsage",
     "ExternalReceipt",
     "OrderCompletion"

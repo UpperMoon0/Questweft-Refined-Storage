@@ -84,6 +84,7 @@ public class ControllerGameTest {
         test.runAfterDelay(15, () -> {
             test.assertTrue(Metrics.identity(metric, entity) instanceof Network, "Controller failed to form a network");
             Network network = (Network)Metrics.identity(metric, entity);
+            verifyWireless(test, network);
             NetworkNodeType nodeType = new NetworkNodeType() {};
             var importer = new ImporterNetworkNode(nodeType, 0);
             var exporter = new ExporterNetworkNode(nodeType, 0);
@@ -347,6 +348,35 @@ public class ControllerGameTest {
                 });
             });
         });
+    }
+
+    private static void verifyWireless(GameTestHelper test, Network network) {
+        class Context implements com.refinedmods.refinedstorage.common.api.support.network.item.NetworkItemContext {
+            boolean active = true, reachable = true;
+            public java.util.Optional<Network> resolveNetwork(boolean force) {
+                if (force) throw new AssertionError("Requested a chunk load");
+                return java.util.Optional.ofNullable(reachable ? network : null);
+            }
+            public boolean isActive() { return active; }
+            public void drainEnergy(long amount) { throw new AssertionError("Probe drained energy"); }
+        }
+        try {
+            Class.forName("com.refinedmods.refinedstorage.common.grid.WirelessGridContainerMenu");
+            var constructor = Class.forName("com.refinedmods.refinedstorage.common.grid.WirelessGrid")
+                    .getDeclaredConstructor(com.refinedmods.refinedstorage.common.api.support.network.item.NetworkItemContext.class);
+            constructor.setAccessible(true);
+            var context = new Context();
+            var grid = (com.refinedmods.refinedstorage.common.api.grid.Grid)constructor.newInstance(context);
+            test.assertTrue(QuestweftRefinedStorage.connected(grid, network), "Wireless grid missing");
+            context.active = false;
+            test.assertTrue(!QuestweftRefinedStorage.connected(grid, network), "Inactive wireless counted");
+            context.active = true;
+            context.reachable = false;
+            test.assertTrue(!QuestweftRefinedStorage.connected(grid, network), "Unreachable wireless counted");
+            System.out.println("RS wireless grid context active, inactive and unreachable passed");
+        } catch (ReflectiveOperationException ex) {
+            throw new AssertionError(ex);
+        }
     }
 
     private static void verifyDisks(GameTestHelper test, Runnable finish) {

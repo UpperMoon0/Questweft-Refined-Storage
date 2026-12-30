@@ -233,5 +233,12 @@
   "ftbquests.task.questweft_refined_storage.network_disk_percent.duration": "Consecutive ticks",
   "ftbquests.task.questweft_refined_storage.network_disk_percent.duration.tooltip": "Use 0 for a single reading. At 20 TPS, 1200 ticks is one minute.",
   "ftbquests.task.questweft_refined_storage.network_disk_percent.filter": "Disk item ID (required)",
-  "ftbquests.task.questweft_refined_storage.network_disk_percent.filter.tooltip": "refinedstorage:1k_storage_disk"
+  "ftbquests.task.questweft_refined_storage.network_disk_percent.filter.tooltip": "refinedstorage:1k_storage_disk",
+  "ftbquests.task.questweft_refined_storage.wireless_users": "Refined Storage · Connected wireless grid users",
+  "ftbquests.task.questweft_refined_storage.wireless_users.threshold": "Target",
+  "ftbquests.task.questweft_refined_storage.wireless_users.comparison": "Comparison",
+  "ftbquests.task.questweft_refined_storage.wireless_users.duration": "Consecutive ticks",
+  "ftbquests.task.questweft_refined_storage.wireless_users.duration.tooltip": "Use 0 for a single reading. At 20 TPS, 1200 ticks is one minute.",
+  "ftbquests.task.questweft_refined_storage.wireless_users.filter": "Filter (leave empty)",
+  "ftbquests.task.questweft_refined_storage.wireless_users.filter.tooltip": "This task measures a fixed quantity and has no resource filter."
 }

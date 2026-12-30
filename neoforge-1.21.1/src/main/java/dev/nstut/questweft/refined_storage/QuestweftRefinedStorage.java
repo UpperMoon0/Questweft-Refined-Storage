@@ -66,6 +66,7 @@ public final class QuestweftRefinedStorage {
                         () -> JobRequests.count(network.getComponent(AutocraftingNetworkComponent.class).getStatuses(), item,
                                 status -> status.info().resource() instanceof ItemResource output ? output.item() : null));
             }, QuestweftRefinedStorage::resolve);
+            grid("wireless_users", "ender_eye", QuestweftRefinedStorage::wirelessUsers);
             grid("wireless", "ender_pearl", n -> n.getComponent(GraphNetworkComponent.class).getContainers()
                     .stream().filter(c -> c instanceof InWorldNetworkNodeContainer world && !world.isRemoved()
                             && c.getNode() instanceof AbstractNetworkNode node && node.isActive()
@@ -119,6 +120,24 @@ public final class QuestweftRefinedStorage {
         if (RefinedStorageApi.INSTANCE.isEnergyRequired()
                 && network.getComponent(EnergyNetworkComponent.class).getStored() <= 0) return Metrics.absent(Failure.NETWORK);
         return network;
+    }
+
+    private static long wirelessUsers(Network network) {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null || !server.isSameThread()) return -1;
+        long count = 0;
+        for (var player : server.getPlayerList().getPlayers()) {
+            if (!(player.containerMenu instanceof com.refinedmods.refinedstorage.common.grid.WirelessGridContainerMenu)) continue;
+            var menu = (dev.nstut.questweft.refined_storage.mixin.MenuAccess)player.containerMenu;
+            if (connected(menu.questweft$grid(), network)) count++;
+        }
+        return count;
+    }
+
+    static boolean connected(com.refinedmods.refinedstorage.common.api.grid.Grid grid, Network network) {
+        if (!(grid instanceof dev.nstut.questweft.refined_storage.mixin.WirelessAccess terminal)) return false;
+        var context = terminal.questweft$context();
+        return context.isActive() && context.resolveNetwork(false).orElse(null) == network;
     }
 
     private void nodes(String name, String icon, Class<? extends AbstractNetworkNode> type) {

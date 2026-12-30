@@ -7,6 +7,11 @@ reading. Longer durations require consecutive qualifying readings of this rollin
 * `imported_fluid` and `exported_fluid` measure gross mB on active importers and exporters. Circulation is counted on each crossing. Removed nodes stop contributing. Item counters are separate.
 * `consumption` measures FE actually extracted from the energy component. The configured device demand can differ from the extracted amount.
 
+For wireless activity use `wireless_users` with an empty filter. Each server player
+with an open RS wireless grid menu and an active, reachable context on the
+selected network contributes one. The `wireless` reading still counts transmitters.
+The meter resolves only loaded endpoints and never requests energy extraction.
+
 ## Orders and disks
 
 Use Questweft 0.0.1 with the Processing.registerOutput API for the
@@ -44,3 +49,9 @@ to 200/1024 (19%). Reconnection restored 700, replacing the second disk reduced 
 to 300, and copying the first disk's stack to both drives yielded one backing with
 200 items. A creative disk stored 4097 items, with capacity and percentage
 unavailable on both the drive and network.
+
+The server test loaded the RS wireless menu and constructed an upstream
+WirelessGrid with a controlled item context. Active, inactive and unreachable
+states returned the expected connectivity, and the test rejected any forced
+chunk resolution or energy drain. A connected human-operated menu was outside
+the scope of this test.
