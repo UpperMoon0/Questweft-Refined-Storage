@@ -19,8 +19,9 @@ Each column represents one loader build. See [dependency pins and testing status
 | `wireless_users` | No | Yes | No | Yes | Yes |
 | `completed_external_job`, `completed_fluid_job` | No | No | No | Yes | Yes |
 | `internal_units`, `processing_order`, `fluid_jobs`, `fluid_order` | No | No | Yes | No | No |
-| `external_targets`, `consumed_energy`, `wireless_clients` | No | No | Yes | No | No |
-| Total | 27 | 33 | 36 | 33 | 33 |
+| `external_targets` | No | Yes | Yes | No | No |
+| `consumed_energy`, `wireless_clients` | No | No | Yes | No | No |
+| Total | 27 | 34 | 36 | 33 | 33 |
 
 The table counts task IDs in the source. The [Forge 1.20.1 trial](evidence/1.20.1/README.md) used a staged Core with `Processing.registerFluidJobs`. A [clean consumer build](acceptance.md) passed with Core revision `036ede8`. Preview binaries can share version 0.0.1 and differ in API support.
 
