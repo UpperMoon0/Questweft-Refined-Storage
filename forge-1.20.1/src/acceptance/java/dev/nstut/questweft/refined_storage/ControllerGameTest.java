@@ -106,11 +106,13 @@ public class ControllerGameTest {
         config.putString("output", "minecraft:iron_nugget");
         job.readData(config);
         job.onCreated();
+        config.putString("recipe", PatternKey.of(node.getPatternInventory().getStackInSlot(1)).toString());
         work.readData(config);
         work.onCreated();
         config.putLong("count", 200);
         units.readData(config);
         units.onCreated();
+        config.remove("recipe");
         config.putString("output", "minecraft:iron_ingot");
         intermediate.readData(config);
         intermediate.onCreated();
@@ -271,8 +273,12 @@ public class ControllerGameTest {
                         network.insertFluidTracked(water.copy(), 400);
                         test.runAfterDelay(5, () -> {
                             test.assertTrue(team.getProgress(fluidOrder) == 0 && team.getProgress(fluidJobs) == 0, "Partial fluid completion");
-                            network.insertFluidTracked(water.copy(), 600);
-                            test.runAfterDelay(35, this::finish);
+                            manager.readFromNbt(manager.writeToNbt(new net.minecraft.nbt.CompoundTag()));
+                            test.runAfterDelay(10, () -> {
+                                test.assertTrue(team.getProgress(fluidOrder) == 0, "Reload completed a partial order");
+                                network.insertFluidTracked(water.copy(), 600);
+                                test.runAfterDelay(35, this::finish);
+                            });
                         });
                     }
 
@@ -282,7 +288,7 @@ public class ControllerGameTest {
                                 && team.getProgress(wrong) == 0 && other.getProgress(fluidOrder) == 0
                                 && other.getProgress(processing) == 0, "Wrong processing credit");
                         network.extractFluid(water, 1000, Action.PERFORM);
-                        System.out.println("Questweft RS manual external fulfillment one item and 400+600 mB patterns "
+                        System.out.println("Questweft RS manual external fulfillment one item and 400+reload+600 mB patterns "
                                 + PatternKey.of(external) + " " + PatternKey.of(fluid));
                         if (java.nio.file.Files.exists(java.nio.file.Path.of("config/ftbquests/quests/chapters/weft_foundry.snbt"))) {
                             long base = 0x5A20030000000000L;
@@ -357,9 +363,9 @@ public class ControllerGameTest {
             task.readData(settings);
             var saved = new net.minecraft.nbt.CompoundTag();
             task.writeData(saved);
-            test.assertTrue(EditorRules.inputSupported(key) == internal && EditorRules.recipeSupported(key) != internal
+            test.assertTrue(EditorRules.inputSupported(key) == internal && EditorRules.recipeSupported(key)
                     && saved.getString("input").equals(internal ? "minecraft:stick" : "")
-                    && saved.getString("recipe").equals(internal ? "" : "questweft:pattern/example")
+                    && saved.getString("recipe").equals("questweft:pattern/example")
                     && saved.getString("output").equals("minecraft:water"), "Unsupported selector on " + event);
         }
         var file = ServerQuestFile.INSTANCE;
@@ -587,8 +593,40 @@ public class ControllerGameTest {
                     test.setBlock(barrel, Blocks.AIR);
                     test.assertTrue(QuestweftRefinedStorage.externalTargets(n) == 0, "External target survived removal");
                     System.out.println("Questweft RS controller debit " + spent + " FE in 20 ticks, two proxies one barrel then zero");
-                    test.succeed();
-                    com.mojang.logging.LogUtils.getLogger().info("Questweft Refined Storage controller acceptance passed");
+                    test.setBlock(barrel, Blocks.BEACON);
+                    test.setBlock(pos.east(2), Blocks.BEACON);
+                    test.setBlock(pos.east(), proxy.defaultBlockState().setValue(face, net.minecraft.core.Direction.EAST));
+                    test.setBlock(pos.above(), BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("refinedstorage:wireless_transmitter")).orElseThrow());
+                    n.getNodeGraph().invalidate(Action.PERFORM, level, test.absolutePos(pos));
+                    test.runAfterDelay(55, () -> {
+                        long mounts = n.getNodeGraph().all().stream().map(e -> e.getNode())
+                                .filter(entry -> entry.isActive() && entry instanceof com.refinedmods.refinedstorage.apiimpl.network.node.ExternalStorageNetworkNode node
+                                        && !node.getItemStorages().isEmpty()).count();
+                        test.assertTrue(mounts == 3 && QuestweftRefinedStorage.externalTargets(n) == 1,
+                                "Shared mounting " + mounts + " / " + QuestweftRefinedStorage.externalTargets(n));
+                        test.setBlock(barrel, Blocks.AIR);
+                        test.assertTrue(QuestweftRefinedStorage.externalTargets(n) == 1, "Second mount lost");
+                        test.setBlock(pos.east(2), Blocks.AIR);
+                        test.assertTrue(QuestweftRefinedStorage.externalTargets(n) == 0, "Stale mount");
+                        System.out.println("Questweft RS three mounted nodes two proxies one shared backing, removed 1/0");
+                        var player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(level);
+                        var location = test.absolutePos(pos);
+                        player.setPos(location.getX(), location.getY() + 1, location.getZ());
+                        var grid = new ItemStack(BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("refinedstorage:creative_wireless_grid")).orElseThrow());
+                        player.getInventory().selected = 0;
+                        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, grid);
+                        grid.useOn(new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                                new net.minecraft.world.phys.BlockHitResult(location.getCenter(), net.minecraft.core.Direction.UP, location, false)));
+                        List<net.minecraft.server.level.ServerPlayer> players = List.of(player);
+                        test.assertTrue(QuestweftRefinedStorage.wireless(n, players) == 0, "Bound item was counted");
+                        grid.use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                        test.assertTrue(QuestweftRefinedStorage.wireless(n, players) == 1, "Wireless grid open");
+                        player.closeContainer();
+                        test.assertTrue(QuestweftRefinedStorage.wireless(n, players) == 0, "Wireless grid close");
+                        System.out.println("Questweft RS wireless grid bound/open/closed 0/1/0");
+                        test.succeed();
+                        com.mojang.logging.LogUtils.getLogger().info("Questweft Refined Storage controller acceptance passed");
+                    });
                 });
             });
         });

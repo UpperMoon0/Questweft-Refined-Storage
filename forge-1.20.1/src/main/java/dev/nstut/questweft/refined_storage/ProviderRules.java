@@ -7,8 +7,6 @@ final class ProviderRules {
     private ProviderRules() {}
 
     static void register() {
-        for (var metric : new String[]{"internal_craft", "internal_units"})
-            EditorRules.noRecipe("questweft_refined_storage:" + metric, true);
         for (var metric : new String[]{"completed_job", "processing_order", "fluid_jobs", "fluid_order"})
             EditorRules.noInput("questweft_refined_storage:" + metric);
         EditorRules.flag("questweft_refined_storage:online");

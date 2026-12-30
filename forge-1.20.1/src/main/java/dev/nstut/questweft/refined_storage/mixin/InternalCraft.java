@@ -39,8 +39,9 @@ abstract class InternalCraft {
         for (var input : consumed) {
             if (!input.isEmpty()) {
                 Object token = new Object();
-                Processing.record(machine, "questweft_refined_storage:internal_craft", token, null, input, output);
-                Processing.recordUnits(machine, "questweft_refined_storage:internal_units", token, null, input, output);
+                var key = dev.nstut.questweft.refined_storage.PatternKey.of(((CraftingNode)(Object)this).getPattern().getStack());
+                Processing.record(machine, "questweft_refined_storage:internal_craft", token, key, input, output);
+                Processing.recordUnits(machine, "questweft_refined_storage:internal_units", token, key, input, output);
                 return;
             }
         }

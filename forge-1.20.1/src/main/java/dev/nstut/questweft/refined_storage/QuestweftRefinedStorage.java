@@ -43,9 +43,13 @@ public final class QuestweftRefinedStorage {
             grid("imported_fluid", "water_bucket", n -> Traffic.read(n, true, true));
             grid("exported_fluid", "water_bucket", n -> Traffic.read(n, false, true));
             grid("consumed_energy", "redstone", Traffic::energy);
-            grid("wireless_clients", "ender_pearl", n -> n.getLevel().getServer().getPlayerList().getPlayers()
-                    .stream().filter(player -> n.getNetworkItemManager().getItem(player) != null).count());
-            grid("external_targets", "chest", QuestweftRefinedStorage::externalTargets);
+            grid("wireless_clients", "ender_pearl", n -> wireless(n, n.getLevel().getServer().getPlayerList().getPlayers()));
+            Metrics.register("questweft_refined_storage:external_targets", "minecraft:item/chest",
+                    (Metrics.MultiProbe)(target, filter, seen) -> {
+                        if (!filter.isEmpty()) return Metrics.unavailable(Failure.FILTER);
+                        var owner = network(target);
+                        return owner == null ? -1 : externalTargets(owner, seen);
+                    }, QuestweftRefinedStorage::network);
             grid("imported_items", "hopper", n -> Traffic.read(n, true));
             grid("exported_items", "hopper", n -> Traffic.read(n, false));
             grid("online", "redstone", n -> 1);
@@ -189,17 +193,40 @@ public final class QuestweftRefinedStorage {
         return value;
     }
 
-    // Count loaded target block positions, not inventory contents or capability wrappers.
+    static long wireless(INetwork network, java.util.List<net.minecraft.server.level.ServerPlayer> players) {
+        return players.stream().filter(player -> network.getNetworkItemManager().getItem(player) != null).count();
+    }
+
     static long externalTargets(INetwork network) {
-        var targets = new java.util.HashSet<net.minecraft.core.GlobalPos>();
+        return externalTargets(network, new java.util.HashSet<>());
+    }
+
+    // A loaded target can expose the same physical storage through several proxy blocks.
+    private static long externalTargets(INetwork network, java.util.Set<Object> seen) {
+        var targets = new java.util.HashSet<Object>();
+        var positions = new java.util.HashSet<net.minecraft.core.GlobalPos>();
         for (var entry : network.getNodeGraph().all()) {
             if (!(entry.getNode() instanceof com.refinedmods.refinedstorage.apiimpl.network.node.ExternalStorageNetworkNode node)
-                    || !node.isActive() || node.getNetwork() != network || !(node.getLevel() instanceof ServerLevel level)) continue;
+                    || !node.isActive() || node.getNetwork() != network || !(node.getLevel() instanceof ServerLevel level)
+                    || node.getItemStorages().isEmpty() && node.getFluidStorages().isEmpty()) continue;
             var pos = node.getPos().relative(node.getDirection());
+            var face = node.getDirection().getOpposite();
             var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-            if (chunk != null && chunk.getBlockEntity(pos) != null)
-                targets.add(net.minecraft.core.GlobalPos.of(level.dimension(), pos));
+            var endpoint = chunk == null ? null : chunk.getBlockEntity(pos);
+            if (endpoint == null || endpoint.isRemoved()
+                    || !positions.add(net.minecraft.core.GlobalPos.of(level.dimension(), pos))) continue;
+            Object view = endpoint.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, face)
+                    .resolve().orElse(null);
+            if (view == null) view = endpoint.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER, face)
+                    .resolve().orElse(null);
+            var backing = view == null ? endpoint : dev.nstut.questweft.api.StockIdentity.resolve(endpoint, view);
+            if (backing == null || backing instanceof BlockEntity block && block.isRemoved()) return -1;
+            targets.add(backing);
         }
+        if (targets.isEmpty()) return 0;
+        targets.removeAll(seen);
+        if (targets.isEmpty()) return -2;
+        seen.addAll(targets);
         return targets.size();
     }
 

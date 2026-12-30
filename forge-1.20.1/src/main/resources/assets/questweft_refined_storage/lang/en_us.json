@@ -148,8 +148,8 @@
   "ftbquests.task.questweft_refined_storage.internal_craft": "Refined Storage · Internal autocrafts",
   "ftbquests.task.questweft_refined_storage.internal_craft.input": "First consumed item ID (optional)",
   "ftbquests.task.questweft_refined_storage.internal_craft.output": "Primary output item ID (optional)",
-  "ftbquests.task.questweft_refined_storage.internal_craft.recipe": "Recipe ID (leave empty)",
-  "ftbquests.task.questweft_refined_storage.internal_craft.recipe.tooltip": "Refined Storage internal patterns store their layout without a Minecraft recipe ID.",
+  "ftbquests.task.questweft_refined_storage.internal_craft.recipe": "Encoded pattern ID (optional)",
+  "ftbquests.task.questweft_refined_storage.internal_craft.recipe.tooltip": "Use the layout key questweft_refined_storage:pattern/<uuid>.",
   "ftbquests.task.questweft_refined_storage.internal_craft.count": "Completed operations",
   "ftbquests.task.questweft_refined_storage.imported_items.threshold": "Target",
   "ftbquests.task.questweft_refined_storage.imported_items.comparison": "Comparison",
@@ -239,6 +239,7 @@
   "ftbquests.task.questweft_refined_storage.network_disk_percent": "Refined Storage · Network disk utilization",
   "questweft.metric.questweft_refined_storage.network_disk_percent.unit": "%",
   "ftbquests.task.questweft_refined_storage.internal_units": "Refined Storage · Items made internally",
+  "ftbquests.task.questweft_refined_storage.internal_units.recipe": "Encoded pattern ID (optional)",
   "ftbquests.task.questweft_refined_storage.processing_order": "Refined Storage · Completed processing orders",
   "ftbquests.task.questweft_refined_storage.fluid_order": "Refined Storage · Completed fluid orders (mB)",
   "ftbquests.task.questweft_refined_storage.fluid_jobs": "Refined Storage · Completed fluid jobs"
