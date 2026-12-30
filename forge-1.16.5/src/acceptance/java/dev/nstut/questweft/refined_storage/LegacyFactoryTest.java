@@ -167,6 +167,65 @@ public final class LegacyFactoryTest {
     }
 
 
+    private static final TileEntity[] chestNetworks = new TileEntity[3];
+    private static final TileEntity[] interfaces = new TileEntity[2];
+
+    static void largeInventory(ServerWorld level) throws Exception {
+        if (tick == 1) {
+            BlockPos origin = level.getSharedSpawnPos().above(100).east(5);
+            net.minecraft.block.BlockState chest = net.minecraft.block.Blocks.CHEST.defaultBlockState()
+                    .setValue(net.minecraft.block.ChestBlock.FACING, Direction.NORTH);
+            net.minecraft.block.BlockState left = chest.setValue(net.minecraft.block.ChestBlock.TYPE,
+                    net.minecraft.state.properties.ChestType.LEFT);
+            Direction side = net.minecraft.block.ChestBlock.getConnectedDirection(left);
+            for (int i = 0; i < 2; i++) {
+                BlockPos start = origin.above(i * 5);
+                level.setBlockAndUpdate(start, left);
+                level.setBlockAndUpdate(start.relative(side), chest.setValue(net.minecraft.block.ChestBlock.TYPE,
+                        net.minecraft.state.properties.ChestType.RIGHT));
+                ((net.minecraft.inventory.IInventory)level.getBlockEntity(start)).setItem(0, new ItemStack(Items.BREAD,32));
+                chestNetworks[2*i] = connect(level, start.relative(side.getOpposite()), side, false);
+                if (i == 0) chestNetworks[1] = connect(level, start.relative(side,2), side.getOpposite(), false);
+            }
+            for (int i = 0; i < 2; i++) {
+                BlockPos pos = origin.above(10).east(i*5);
+                block(level,pos,i == 0 ? "appliedenergistics2:interface" : "refinedstorage:interface");
+                interfaces[i] = connect(level, pos.west(), Direction.EAST, false);
+            }
+        }
+        if (tick != 310 && tick != 320) return;
+        Class<?> links = Class.forName("dev.nstut.questweft.Bindings");
+        java.lang.reflect.Method of = links.getDeclaredMethod("of", net.minecraft.server.MinecraftServer.class);
+        java.lang.reflect.Method bind = links.getDeclaredMethod("bind", UUID.class, TileEntity.class);
+        java.lang.reflect.Method add = links.getDeclaredMethod("add", UUID.class, TileEntity.class);
+        of.setAccessible(true);
+        bind.setAccessible(true);
+        add.setAccessible(true);
+        Object registry = of.invoke(null, level.getServer());
+        TeamData linked = file.getData(new UUID(16, 71));
+        int index = tick == 310 ? 1 : 2;
+        check((boolean)bind.invoke(registry, linked.uuid, chestNetworks[0])
+                && (boolean)add.invoke(registry, linked.uuid, chestNetworks[index]), "Double chest links");
+        measure.invoke(stocks[0], linked, level.getServer());
+        measure.invoke(targets, linked, level.getServer());
+        java.lang.reflect.Field field = Class.forName("dev.nstut.questweft.MeasurementTask").getDeclaredField("probe");
+        field.setAccessible(true);
+        Metrics.Probe stock = (Metrics.Probe)field.get(stocks[0]);
+        long left = stock.read(chestNetworks[0], "minecraft:bread");
+        long right = stock.read(chestNetworks[index], "minecraft:bread");
+        System.out.println("RS_CHEST tick=" + tick + " left=" + left + " right=" + right
+                + " sum=" + linked.getProgress(stocks[0]) + " targets=" + linked.getProgress(targets));
+        check(left == 32 && right == 32 && linked.getProgress(stocks[0]) == (index == 1 ? 0 : 64)
+                && linked.getProgress(targets) == index, "Double chest overlap");
+        if (tick == 320) {
+            for (TileEntity endpoint : interfaces) {
+                Metrics.Result<Long> result = Metrics.inspect(() -> stock.read(endpoint, "minecraft:bread"));
+                check(result.value() < 0 && result.reason() == Metrics.Failure.STRUCTURE, "Network bridge stock");
+            }
+            System.out.println("RS_BRIDGE ae=unavailable rs=unavailable");
+        }
+    }
+
     private static final TileEntity[][] sources = new TileEntity[2][3];
     private static final Task[] stocks = new Task[2];
     private static final TeamData[] stockTeams = new TeamData[2];
@@ -454,6 +513,7 @@ public final class LegacyFactoryTest {
             observeSharedTarget(level);
             observeChunk(level);
             linkedSums(level);
+            largeInventory(level);
         }
         checkRsFaces(level);
         if (tick == 120 || tick == 140 || tick == 155 || tick == 175) {

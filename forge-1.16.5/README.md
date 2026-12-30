@@ -32,9 +32,11 @@ Link a powered endpoint. Network readings count active devices. Shared readings 
 
 ## External storage
 
-Use `external_targets` to count distinct loaded block entities facing active external storage nodes. Two faces against one barrel count once. A missing block entity contributes zero. An endpoint can expose several inventories, and separate blocks can hide a shared remote store. This metric counts endpoints, so it cannot establish unique contents across remote inventories or across mods.
+Use `external_targets` to count distinct loaded storage endpoints facing active external storage nodes. Two faces against one barrel count once. A missing block entity contributes zero. An endpoint can expose several inventories, and separate blocks can hide a shared remote store. This metric counts endpoints, so it cannot establish unique contents across remote inventories or across mods.
 
 When two active external storage nodes expose the same loaded block entity for the same resource type, the corresponding stock objective reports an unavailable reading. The upstream cache has already combined the two views. This also applies to a SUM across independent networks connected to the same physical block. Questweft rejects the entire ambiguous total even when each network sees the block only once. Remove the redundant connection, select just one network, or use distinct storage blocks and wait for the network to refresh. For example, two independent networks viewing one barrel of 32 bread cannot satisfy a target of 64. Two separate barrels with 32 each can. The same rule protects fluid totals. The `external_targets` objective can count the shared endpoint exactly once.
+
+Both halves of a loaded vanilla double chest share one identity. A missing or inconsistent partner makes the reading unavailable. Network stock cannot safely distinguish remote inventories reached through interfaces. The adapter therefore rejects active views of AE2 and Refined Storage interfaces, AE2 multipart cable hosts, Refined Storage external storage nodes and endpoints registered with Core's proxy resolver. For stock goals, connect directly to independent inventories or remove the bridge from the measured network. Third-party proxies without a registered resolver can hide shared contents. Avoid summing networks that use them.
 
 ## Restricting disk objectives
 

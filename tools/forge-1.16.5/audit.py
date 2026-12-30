@@ -77,3 +77,8 @@ chunks = re.findall(r'RS_CHUNK tick=(\d+) loaded=(\w+) progress=(\d+) rival=0', 
 assert [(tick, loaded) for tick, loaded, _ in chunks] == [('399','true'), ('560','false'), ('710','true')]
 assert int(chunks[0][2]) >= 40 and int(chunks[1][2]) == 0 and int(chunks[2][2]) >= 40
 print('PASS linked network chunk unload and fresh tile recovery')
+
+assert re.findall(r'RS_CHEST (.*)', events) == [
+    'tick=310 left=32 right=32 sum=0 targets=1', 'tick=320 left=32 right=32 sum=64 targets=2']
+assert 'RS_BRIDGE ae=unavailable rs=unavailable' in events
+print('PASS paired chest halves, separate large inventories and both bridge guards')
