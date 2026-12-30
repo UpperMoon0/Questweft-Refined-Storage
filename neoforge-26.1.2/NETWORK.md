@@ -45,6 +45,20 @@ no receipt. Missing evidence after restoration yields no credit. A cap of
 1024 pending entries per autocrafter bounds storage if RS abandons jobs.
 The adapter never writes to the upstream task or returns stock.
 
+## External storage
+
+Use a Questweft build with `Metrics.externalTargets`, `ExternalStock` and
+`EditorRules.textSyntax`. Explicitly bind the physical storage as well as each
+network endpoint. A linked sum of `item_stock` or `fluid_stock` subtracts
+repeat views of the same external backing. `questweft:external_targets` counts
+distinct authorized mounted backing entities. Scans reject conflicting views,
+unloaded or unowned storage, unresolved network chains and paired chests.
+RS exposes external changes on a polling schedule. For networks with active
+external nodes a positive cached quantity must also be available through an
+RS extraction simulation. A transient mismatch or visible but non-extractable
+stock makes the measurement unavailable. The simulation does not commit a
+transfer. A positive change can lag until RS refreshes.
+
 ## Matching mounted disks
 
 Use the matching Questweft 0.0.1 build with StackFilter and Metrics.MultiProbe.
@@ -129,3 +143,6 @@ For an external item order, one surplus input forced a storage return.
 The RS snapshot omitted the completed pattern. The restored task drained
 and credited exactly once, leaving no reusable receipt. This trial recreated
 the RS task under the same live autocrafter. It did not restart the process.
+
+The six-network AE2 and RS server trial covers Minecraft 1.21.1 only.
+It does not verify external mount behavior on 26.1.2.

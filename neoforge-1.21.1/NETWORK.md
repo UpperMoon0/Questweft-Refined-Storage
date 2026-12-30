@@ -45,6 +45,20 @@ no receipt. Missing evidence after restoration yields no credit. A cap of
 1024 pending entries per autocrafter bounds storage if RS abandons jobs.
 The adapter never writes to the upstream task or returns stock.
 
+## External storage
+
+Use a Questweft build with `Metrics.externalTargets`, `ExternalStock` and
+`EditorRules.textSyntax`. Explicitly bind the physical storage as well as each
+network endpoint. A linked sum of `item_stock` or `fluid_stock` subtracts
+repeat views of the same external backing. `questweft:external_targets` counts
+distinct authorized mounted backing entities. Scans reject conflicting views,
+unloaded or unowned storage, unresolved network chains and paired chests.
+RS exposes external changes on a polling schedule. For networks with active
+external nodes a positive cached quantity must also be available through an
+RS extraction simulation. A transient mismatch or visible but non-extractable
+stock makes the measurement unavailable. The simulation does not commit a
+transfer. A positive change can lag until RS refreshes.
+
 ## Matching mounted disks
 
 Use the matching Questweft 0.0.1 build with StackFilter and Metrics.MultiProbe.
@@ -129,3 +143,14 @@ For an external item order, one surplus input forced a storage return.
 The RS snapshot omitted the completed pattern. The restored task drained
 and credited exactly once, leaving no reusable receipt. This trial recreated
 the RS task under the same live autocrafter. It did not restart the process.
+
+### External storage trial
+
+The companion Questweft-AE2 test in `neoforge-1.21.1/tools/shared-backing`
+ran both packaged adapters on NeoForge 21.1.240. One barrel was visible to
+three independent RS networks and three ME grids. Four owner endpoints saw
+17 per adapter and one shared backing. Two rival endpoints saw no credit.
+Withdrawing twelve never produced a reading above five. Removing the barrel
+and unloading the chunk reset uptime. After 40 ticks of sampling without
+a forced reload, the fixture reloaded the chunk and verified 17 again.
+This cross-mod trial applies to 1.21.1 only.

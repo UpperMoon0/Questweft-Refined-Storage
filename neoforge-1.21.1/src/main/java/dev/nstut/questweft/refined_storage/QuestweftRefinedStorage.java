@@ -85,10 +85,12 @@ public final class QuestweftRefinedStorage {
             nodes("exporters", "hopper", ExporterNetworkNode.class);
             grid("demand", "redstone", Demand::idleDemand);
 
-            filtered("item_stock", "iron_ingot", (n, id) -> BuiltInRegistries.ITEM.getOptional(id).filter(value -> value != net.minecraft.world.item.Items.AIR)
-                    .map(i -> n.getComponent(StorageNetworkComponent.class).get(new ItemResource(i))).orElse(-1L));
-            filtered("fluid_stock", "water_bucket", (n, id) -> BuiltInRegistries.FLUID.getOptional(id).filter(value -> value != net.minecraft.world.level.material.Fluids.EMPTY)
-                    .map(f -> n.getComponent(StorageNetworkComponent.class).get(new FluidResource(f))).orElse(-1L));
+            Metrics.externalTargets((target, filter, seen) -> stock(target, null, false, seen));
+            for (boolean fluid : new boolean[]{false, true}) {
+                String name = fluid ? "fluid_stock" : "item_stock";
+                Metrics.register("questweft_refined_storage:" + name, fluid ? "minecraft:item/water_bucket" : "minecraft:item/iron_ingot",
+                        (Metrics.MultiProbe)(target, filter, seen) -> stock(target, filter, fluid, seen), QuestweftRefinedStorage::resolve);
+            }
             filtered("patterns", "paper", (n, id) -> BuiltInRegistries.ITEM.getOptional(id).filter(value -> value != net.minecraft.world.item.Items.AIR)
                     .map(i -> (long) n.getComponent(AutocraftingNetworkComponent.class)
                             .getPatternsByOutput(new ItemResource(i)).size()).orElse(-1L));
@@ -269,6 +271,44 @@ public final class QuestweftRefinedStorage {
         };
         if (reading >= 0) linked.addAll(seen);
         return reading;
+    }
+
+    private static long stock(BlockEntity target, String filter, boolean fluid, java.util.Set<Object> seen) {
+        var network = resolve(target);
+        if (network == null) return -1;
+        var id = filter == null ? null : ResourceLocation.tryParse(filter);
+        com.refinedmods.refinedstorage.api.resource.ResourceKey key = id == null ? null : fluid
+                ? BuiltInRegistries.FLUID.getOptional(id).filter(f -> f != net.minecraft.world.level.material.Fluids.EMPTY)
+                        .map(FluidResource::new).orElse(null)
+                : BuiltInRegistries.ITEM.getOptional(id).filter(i -> i != net.minecraft.world.item.Items.AIR)
+                        .map(ItemResource::new).orElse(null);
+        if (filter != null && key == null) return Metrics.unavailable(Failure.FILTER);
+        var scan = new dev.nstut.questweft.api.ExternalStock(target, seen);
+        boolean external = false;
+        var server = ((ServerLevel)target.getLevel()).getServer();
+        for (var entry : network.getComponent(GraphNetworkComponent.class).getContainers()) {
+            if (!(entry instanceof InWorldNetworkNodeContainer world) || world.isRemoved()
+                    || !(entry.getNode() instanceof ExternalStorageNetworkNode node)
+                    || node.getNetwork() != network || !node.isActive()) continue;
+            var face = com.refinedmods.refinedstorage.common.support.AbstractDirectionalBlock.tryExtractDirection(world.getBlockState());
+            if (face == null) return -3;
+            external = true;
+            var pos = world.getPosition();
+            scan.mount(server.getLevel(pos.dimension()), pos.pos().relative(face), face.getOpposite(),
+                    fluid, key == null ? null : () -> node.getStorage().getAll().stream()
+                            .filter(stack -> key.equals(stack.resource())).mapToLong(stack -> stack.amount()).sum());
+        }
+        if (key == null) return scan.targets();
+        boolean verify = external;
+        return scan.stock(() -> {
+            var storage = network.getComponent(StorageNetworkComponent.class);
+            long amount = storage.get(key);
+            if (amount <= 0 || !verify) return amount;
+            // The external observer may not have polled a manual withdrawal yet.
+            long available = storage.extract(key, amount, com.refinedmods.refinedstorage.api.core.Action.SIMULATE,
+                    com.refinedmods.refinedstorage.api.storage.Actor.EMPTY);
+            return available == amount ? amount : -1;
+        });
     }
 
     private void grid(String name, String icon, ToLongFunction<Network> read) {
