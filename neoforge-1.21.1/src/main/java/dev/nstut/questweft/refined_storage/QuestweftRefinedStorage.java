@@ -46,6 +46,8 @@ public final class QuestweftRefinedStorage {
             ProviderRules.register();
             Processing.register(PREFIX + "internal_craft", "minecraft:item/redstone");
             Processing.register(PREFIX + "completed_job", "minecraft:item/redstone");
+            Processing.registerOutput(PREFIX + "completed_external_job", "minecraft:item/hopper", false, true);
+            Processing.registerOutput(PREFIX + "completed_fluid_job", "minecraft:item/water_bucket", true, true);
             grid("imported_items", "hopper", n -> Traffic.read(n, true));
             grid("exported_items", "hopper", n -> Traffic.read(n, false));
             grid("imported_fluid", "water_bucket", n -> Traffic.fluid(n, true));
@@ -86,6 +88,18 @@ public final class QuestweftRefinedStorage {
             for (var metric : new String[]{"disks", "disk_used", "disk_capacity", "disk_percent"})
                 Metrics.register(PREFIX + metric, "minecraft:item/iron_nugget",
                         (target, filter) -> disks(target, filter, metric), target -> target);
+            for (var metric : new String[]{"disks", "disk_used", "disk_capacity", "disk_percent"}) {
+                String name = "network_" + metric;
+                Metrics.register(PREFIX + name, "minecraft:item/iron_nugget", (target, filter) -> {
+                    var network = resolve(target);
+                    if (network == null) return -1;
+                    var id = ResourceLocation.tryParse(filter);
+                    if (id == null || !(BuiltInRegistries.ITEM.getOptional(id).orElse(null) instanceof StorageContainerItem disk))
+                        return Metrics.unavailable(Failure.FILTER);
+                    return samples.get(network, target.getLevel().getGameTime(), name + "/" + id,
+                            () -> networkDisks((ServerLevel)target.getLevel(), network, disk, metric));
+                }, QuestweftRefinedStorage::resolve);
+            }
         });
     }
 
@@ -113,7 +127,7 @@ public final class QuestweftRefinedStorage {
     }
 
     // A drive may contain disks with incompatible units. Require one exact disk item type.
-    private static long disks(BlockEntity target, String filter, String metric) {
+    static long disks(BlockEntity target, String filter, String metric) {
         if (!(target instanceof AbstractDiskDriveBlockEntity drive) || resolve(target) == null) return -1;
         var id = ResourceLocation.tryParse(filter);
         if (id == null) return Metrics.unavailable(Failure.FILTER);
@@ -128,8 +142,9 @@ public final class QuestweftRefinedStorage {
             count++;
             if (metric.equals("disks")) continue;
             var info = disk.getInfo(repository, stack).orElse(null);
-            if (info == null || info.capacity() <= 0 || info.stored() < 0 || info.stored() > info.capacity()
-                    || info.capacity() > Long.MAX_VALUE - capacity) return -1;
+            if (info == null || info.stored() < 0 || info.stored() > Long.MAX_VALUE - used
+                    || info.capacity() < 0 || info.capacity() > Long.MAX_VALUE - capacity
+                    || (info.capacity() == 0 ? !metric.equals("disk_used") : info.stored() > info.capacity())) return -1;
             capacity += info.capacity();
             used += info.stored();
         }
@@ -138,6 +153,46 @@ public final class QuestweftRefinedStorage {
             case "disk_used" -> used;
             case "disk_capacity" -> capacity;
             default -> TickSamples.percent(used, capacity);
+        };
+    }
+
+    // Resolve a mounted backing once, even when several slots reference the same disk.
+    static long networkDisks(ServerLevel level, Network network, StorageContainerItem disk, String metric) {
+        var seen = new java.util.IdentityHashMap<Object, Boolean>();
+        long used = 0, capacity = 0;
+        for (var entry : network.getComponent(GraphNetworkComponent.class).getContainers()) {
+            if (!(entry instanceof InWorldNetworkNodeContainer world) || world.isRemoved()
+                    || !(world.getNode() instanceof AbstractNetworkNode node)
+                    || node.getNetwork() != network || !node.isActive()
+                    || !(world.getBlockState().getBlock() instanceof com.refinedmods.refinedstorage.common.storage.diskdrive.DiskDriveBlock))
+                continue;
+            var pos = world.getPosition();
+            var dimension = level.getServer().getLevel(pos.dimension());
+            if (dimension == null || dimension.getChunkSource().getChunkNow(pos.pos().getX() >> 4, pos.pos().getZ() >> 4) == null
+                    || !(dimension.getBlockEntity(pos.pos()) instanceof AbstractDiskDriveBlockEntity drive)
+                    || resolve(drive) != network) return -1;
+            var repository = RefinedStorageApi.INSTANCE.getStorageRepository(dimension);
+            var inventory = drive.getDiskInventory();
+            for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+                var stack = inventory.getItem(slot);
+                if (stack.isEmpty() || stack.getItem() != disk) continue;
+                var backing = disk.resolve(repository, stack).orElse(null);
+                if (backing == null) return -1;
+                if (seen.put(backing, Boolean.TRUE) != null || metric.equals("disks")) continue;
+                var info = disk.getInfo(repository, stack).orElse(null);
+                if (info == null || info.stored() < 0 || info.stored() > Long.MAX_VALUE - used
+                        || info.capacity() < 0 || info.capacity() > Long.MAX_VALUE - capacity
+                        || (info.capacity() == 0 ? !metric.equals("disk_used") : info.stored() > info.capacity())) return -1;
+                capacity += info.capacity();
+                used += info.stored();
+            }
+        }
+        return switch (metric) {
+            case "disks" -> seen.size();
+            case "disk_used" -> used;
+            case "disk_capacity" -> capacity;
+            case "disk_percent" -> TickSamples.percent(used, capacity);
+            default -> -1;
         };
     }
 

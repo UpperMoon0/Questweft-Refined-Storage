@@ -17,7 +17,8 @@ final class ProviderRules {
                     "questweft.editor.item", id -> true);
         EditorRules.register("questweft_refined_storage:fluid_stock", EditorRules.Kind.FLUID, false, false,
                 "questweft.editor.fluid_required", id -> true);
-        for (var metric : new String[]{"disks", "disk_used", "disk_capacity", "disk_percent"})
+        for (var metric : new String[]{"disks", "disk_used", "disk_capacity", "disk_percent",
+                "network_disks", "network_disk_used", "network_disk_capacity", "network_disk_percent"})
             EditorRules.register("questweft_refined_storage:" + metric, EditorRules.Kind.ITEM, false, false,
                     "questweft.editor.disk", id -> BuiltInRegistries.ITEM.get(id) instanceof
                             com.refinedmods.refinedstorage.common.api.storage.StorageContainerItem);

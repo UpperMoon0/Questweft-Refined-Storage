@@ -15,6 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = TaskImpl.class, remap = false)
 abstract class OrderCompletion implements dev.nstut.questweft.refined_storage.OrderReceipt {
+    @org.spongepowered.asm.mixin.Shadow @org.spongepowered.asm.mixin.Final
+    private java.util.List<?> completedPatterns;
+
     @org.spongepowered.asm.mixin.Unique private boolean questweft$reported;
 
     @Override public boolean questweft$reportedOrder() {
@@ -29,9 +32,38 @@ abstract class OrderCompletion implements dev.nstut.questweft.refined_storage.Or
                 || !(listener instanceof PatternProviderNetworkNode owner) || owner.getNetwork() == null
                 || !owner.isActive() || !(behavior instanceof AutocrafterBlockEntity machine)
                 || ((ProviderAccess)owner).questweft$machine() != machine
-                || !(task.getResource() instanceof ItemResource item) || !CompletedOrder.committed(task, true)) return;
-        questweft$reported = true;
-        Processing.record(machine, "questweft_refined_storage:completed_job", task, null,
-                ItemStack.EMPTY, item.toItemStack());
+                || task.getAmount() <= 0) return;
+        if (task.getResource() instanceof ItemResource item && CompletedOrder.committed(task, true)) {
+            questweft$reported = true;
+            Object operation = task;
+            for (Object stage : completedPatterns) {
+                if (!(stage instanceof dev.nstut.questweft.refined_storage.IterationReceipt receipt)
+                        || !(stage instanceof PatternAccess access) || !access.questweft$root()
+                        || receipt.questweft$lastIteration() == null) continue;
+                if (access.questweft$pattern().layout().outputs().stream().anyMatch(o -> item.equals(o.resource())))
+                    operation = receipt.questweft$lastIteration();
+            }
+            Processing.record(machine, "questweft_refined_storage:completed_job", operation, null,
+                    ItemStack.EMPTY, item.toItemStack());
+            return;
+        }
+        // RS omits completed external patterns from its serialized task snapshot.
+        // Inspect only the actual completed list during this successful transition.
+        var finalState = task.createSnapshot();
+        if (finalState.cancelled() || !finalState.patterns().isEmpty()
+                || !finalState.initialRequirements().isEmpty() || !finalState.internalStorage().isEmpty()) return;
+        for (Object stage : completedPatterns) {
+            if (!(stage instanceof ExternalReceipt receipt)
+                    || !CompletedOrder.external(task, receipt.questweft$receipt())) continue;
+            questweft$reported = true;
+            if (task.getResource() instanceof ItemResource item) {
+                Processing.recordQuantity(machine, "questweft_refined_storage:completed_external_job",
+                        task, item.toItemStack(), 1);
+            } else if (task.getResource() instanceof com.refinedmods.refinedstorage.common.support.resource.FluidResource fluid) {
+                Processing.recordFluid(machine, "questweft_refined_storage:completed_fluid_job", task,
+                        net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid.fluid()).toString(), 1);
+            }
+            return;
+        }
     }
 }

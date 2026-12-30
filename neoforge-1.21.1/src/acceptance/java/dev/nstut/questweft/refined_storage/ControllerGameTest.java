@@ -36,7 +36,7 @@ public class ControllerGameTest {
     @GameTestGenerator
     public static List<TestFunction> tests() {
         return List.of(new TestFunction("controller", "orders", "questweft_refined_storage:empty",
-                280, 0, true, ControllerGameTest::monitorController));
+                430, 0, true, ControllerGameTest::monitorController));
     }
 
     // Test-only equivalent of a player linking the autocrafter without a connected client.
@@ -151,6 +151,22 @@ public class ControllerGameTest {
                 job.onCreated();
                 work.readData(config, level.registryAccess());
                 work.onCreated();
+                var chapter = new Chapter(62010, file, file.getDefaultChapterGroup());
+                chapter.onCreated();
+                var gate = new Quest(62011, chapter);
+                gate.onCreated();
+                var dependent = new Quest(62012, chapter);
+                dependent.onCreated();
+                dependent.addDependency(gate);
+                var trigger = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:internal_craft")).createTask(62013, gate);
+                var blocked = type.createTask(62014, dependent);
+                config.putLong("count", 9);
+                trigger.readData(config, level.registryAccess());
+                trigger.onCreated();
+                blocked.readData(config, level.registryAccess());
+                blocked.onCreated();
+                test.assertTrue(!team.canStartTasks(dependent), "Missing initial dependency");
+
                 config.putString("output", "minecraft:iron_ingot");
                 intermediate.readData(config, level.registryAccess());
                 intermediate.onCreated();
@@ -175,7 +191,7 @@ public class ControllerGameTest {
                 provider.addTask(cancelled);
                 provider.cancelTask(cancelled.getId());
                 provider.addTask(accepted);
-                test.runAfterDelay(220, () -> {
+                test.runAfterDelay(220, () -> whenReady(test, machine, pattern, () -> {
                     test.assertTrue(accepted.getState() == TaskState.COMPLETED, "Order incomplete");
                     test.assertTrue(storage.get(nugget) == 81 && storage.get(key) == 25 && storage.get(block) == 0, "Wrong final inventory");
                     test.assertTrue(((OrderReceipt)accepted).questweft$reportedOrder(), "Missing order event");
@@ -184,6 +200,55 @@ public class ControllerGameTest {
                     test.assertTrue(team.getProgress(intermediate) == 0, "Intermediate pattern counted as order");
                     test.assertTrue(team.getProgress(work) == 9, "Expected nine final operations");
                     test.assertTrue(other.getProgress(job) == 0 && other.getProgress(work) == 0, "Wrong team credited");
+                    test.assertTrue(team.getProgress(trigger) == 9 && team.canStartTasks(dependent)
+                            && team.getProgress(blocked) == 0, "Final iteration crossed order dependency");
+                    chapter.deleteSelf();
+                    System.out.println("RS final iteration held newly unlocked order while open work and order counted");
+                    // Use the upstream task engine and live bound provider with a controlled
+                    // processing sink. The fixture supplies the returns by hand.
+                    for (int mode = 0; mode < 3; mode++) {
+                        boolean liquid = mode != 0;
+                        var resource = liquid ? water : key;
+                        var order = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:" +
+                                (liquid ? "completed_fluid_job" : "completed_external_job"))).createTask(62007 + mode, quest);
+                        config.putString("output", liquid ? "minecraft:water" : "minecraft:iron_ingot");
+                        order.readData(config, level.registryAccess());
+                        order.onCreated();
+                        var raw = new ItemResource(Items.CLAY_BALL);
+                        storage.insert(raw, 1, Action.EXECUTE, Actor.EMPTY);
+                        int quantity = liquid ? 1000 : 2;
+                        var processing = new Pattern(UUID.randomUUID(), PatternLayout.external(
+                                List.of(new Ingredient(1, List.of(raw))), List.of(new ResourceAmount(resource, quantity))));
+                        var step = new TaskPlan.PatternPlan(true, 1, Map.of(0, Map.of(raw, 1L)));
+                        var external = new TaskImpl(new TaskPlan(resource, quantity, processing, Map.of(processing, step),
+                                List.of(new ResourceAmount(raw, 1))), Actor.EMPTY, false);
+                        provider.setPattern(2, processing);
+                        class Sink implements ExternalPatternSink {
+                            int accepted;
+                            public Result accept(Pattern pattern, java.util.Collection<ResourceAmount> inputs, Action action) {
+                                if (action == Action.EXECUTE) accepted++;
+                                return Result.ACCEPTED;
+                            }
+                        }
+                        var sink = new Sink();
+                        ExternalPatternSinkProvider sinks = layout -> List.of(sink);
+                        for (int i = 0; i < 20 && sink.accepted == 0; i++) external.step(storage, sinks, machine, provider);
+                        test.assertTrue(sink.accepted == 1, "External pattern dispatch");
+                        long half = storage.insert(resource, quantity / 2, Action.EXECUTE, Actor.EMPTY);
+                        external.afterInsert(resource, half);
+                        external.step(storage, sinks, machine, provider);
+                        test.assertTrue(team.getProgress(order) == 0, "Premature external credit");
+                        external = new TaskImpl(external.createSnapshot());
+                        if (mode == 2) external.cancel();
+                        else external.afterInsert(resource, storage.insert(resource, quantity / 2, Action.EXECUTE, Actor.EMPTY));
+                        for (int i = 0; i < 20; i++) external.step(storage, sinks, machine, provider);
+                        test.assertTrue(external.getState() == TaskState.COMPLETED, "External order not finished");
+                        test.assertTrue(team.getProgress(order) == (mode == 2 ? 0 : 1)
+                                && other.getProgress(order) == 0 && team.getProgress(intermediate) == 0
+                                && sink.accepted == 1, "External root credit " + mode);
+                        order.deleteSelf();
+                    }
+                    System.out.println("RS partial external returns, snapshot restore, item and fluid jobs, cancellation passed");
                     job.deleteSelf();
                     intermediate.deleteSelf();
                     work.deleteSelf();
@@ -195,9 +260,14 @@ public class ControllerGameTest {
                         test.succeed();
                         com.mojang.logging.LogUtils.getLogger().info("Questweft Refined Storage controller acceptance passed");
                     });
-                });
+                }));
             });
         });
+    }
+
+    private static void whenReady(GameTestHelper test, AutocrafterBlockEntity machine, Pattern pattern, Runnable run) {
+        if (machine.canStep(pattern)) run.run();
+        else test.runAfterDelay(1, () -> whenReady(test, machine, pattern, run));
     }
 
     // Both adapters and both backing barrels are real level blocks. Drive the work methods
@@ -255,6 +325,100 @@ public class ControllerGameTest {
                     test.setBlock(in.above(), Blocks.AIR);
                     test.setBlock(out.above(), Blocks.AIR);
                     System.out.println("Questweft RS physical barrel full partial retry circulation removal passed");
+                    verifyDisks(test, finish);
+                });
+            });
+        });
+    }
+
+    private static void verifyDisks(GameTestHelper test, Runnable finish) {
+        var level = test.getLevel();
+        var drive = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("refinedstorage:disk_drive")).orElseThrow();
+        var cable = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("refinedstorage:cable")).orElseThrow();
+        var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("refinedstorage:1k_storage_disk")).orElseThrow();
+        var disk = (com.refinedmods.refinedstorage.common.api.storage.StorageContainerItem)item;
+        var user = new net.neoforged.neoforge.common.util.FakePlayer(level,
+                new com.mojang.authlib.GameProfile(UUID.nameUUIDFromBytes("OfflinePlayer:WeftDisk".getBytes(
+                        java.nio.charset.StandardCharsets.UTF_8)), "WeftDisk"));
+        var first = BlockPos.ZERO.east();
+        var second = first.east(2);
+        var bridge = first.east();
+        test.setBlock(first, drive);
+        test.setBlock(bridge, cable);
+        test.setBlock(second, drive);
+        class Mount {
+            com.refinedmods.refinedstorage.common.storage.DiskInventory inventory(BlockPos pos) {
+                return (com.refinedmods.refinedstorage.common.storage.DiskInventory)
+                        ((com.refinedmods.refinedstorage.common.storage.diskdrive.AbstractDiskDriveBlockEntity)
+                        level.getBlockEntity(test.absolutePos(pos))).getDiskInventory();
+            }
+            void insert(BlockPos pos, int count) {
+                var stack = new net.minecraft.world.item.ItemStack(item);
+                item.inventoryTick(stack, level, user, 0, false);
+                var inventory = inventory(pos);
+                inventory.setItem(0, stack);
+                long accepted = inventory.resolve(0).orElseThrow()
+                        .insert(new ItemResource(Items.STONE), count, Action.EXECUTE, Actor.EMPTY);
+                test.assertTrue(accepted == count, "Mounted disk rejected items");
+            }
+            void check(int drives, int expected) {
+                var endpoint = level.getBlockEntity(test.absolutePos(BlockPos.ZERO));
+                var metric = ResourceLocation.parse("questweft_refined_storage:network_disk_used");
+                var network = (Network)Metrics.identity(metric, endpoint);
+                test.assertTrue(network != null, "Missing disk network");
+                long actual = QuestweftRefinedStorage.networkDisks(level, network, disk, "disk_used");
+                test.assertTrue(actual == expected, "Network expected " + expected + " items, found " + actual);
+                long mounted = QuestweftRefinedStorage.networkDisks(level, network, disk, "disks");
+                long capacity = QuestweftRefinedStorage.networkDisks(level, network, disk, "disk_capacity");
+                long percent = QuestweftRefinedStorage.networkDisks(level, network, disk, "disk_percent");
+                var repo = com.refinedmods.refinedstorage.common.api.RefinedStorageApi.INSTANCE.getStorageRepository(level);
+                long single = disk.getInfo(repo, inventory(first).getItem(0)).orElseThrow().capacity();
+                System.out.println("RS mounted=" + mounted + " used=" + actual + " capacity=" + capacity + " percent=" + percent);
+                test.assertTrue(mounted == drives && single > 0 && capacity == drives * single
+                        && percent == expected * 100L / capacity, "Network capacity or utilization");
+            }
+        }
+        var mount = new Mount();
+        test.runAfterDelay(20, () -> {
+            mount.insert(first, 200);
+            mount.insert(second, 500);
+            mount.check(2, 700);
+            test.setBlock(bridge, Blocks.AIR);
+            test.runAfterDelay(20, () -> {
+                mount.check(1, 200);
+                test.setBlock(bridge, cable);
+                test.runAfterDelay(20, () -> {
+                    mount.check(2, 700);
+                    var slot = mount.inventory(second);
+                    slot.removeItem(0, 1);
+                    mount.insert(second, 100);
+                    mount.check(2, 300);
+                    // A copied disk stack resolves to an existing repository backing.
+                    slot.removeItem(0, 1);
+                    slot.setItem(0, mount.inventory(first).getItem(0).copy());
+                    mount.check(1, 200);
+                    slot.removeItem(0, 1);
+                    mount.inventory(first).removeItem(0, 1);
+                    String unlimitedId = "refinedstorage:creative_storage_disk";
+                    var unlimited = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(unlimitedId)).orElseThrow();
+                    var stack = new net.minecraft.world.item.ItemStack(unlimited);
+                    unlimited.inventoryTick(stack, level, user, 0, false);
+                    slot.setItem(0, stack);
+                    long inserted = slot.resolve(0).orElseThrow().insert(new ItemResource(Items.STONE), 4097, Action.EXECUTE, Actor.EMPTY);
+                    var target = level.getBlockEntity(test.absolutePos(second));
+                    var network = (Network)Metrics.identity(ResourceLocation.parse("questweft_refined_storage:online"), target);
+                    var kind = (com.refinedmods.refinedstorage.common.api.storage.StorageContainerItem)unlimited;
+                    test.assertTrue(inserted == 4097, "Unlimited disk insert");
+                    for (var name : List.of("disk_used", "disk_capacity", "disk_percent")) {
+                        long expected = name.equals("disk_used") ? 4097 : -1;
+                        long local = QuestweftRefinedStorage.disks(target, unlimitedId, name);
+                        long total = QuestweftRefinedStorage.networkDisks(level, network, kind, name);
+                        test.assertTrue(local == expected && total == expected, "Unlimited " + name + " " + local + "/" + total);
+                    }
+                    System.out.println("RS unlimited used=4097 capacity and percent unavailable, local and network");
+                    slot.removeItem(0, 1);
+                    for (var pos : List.of(second, bridge, first)) test.setBlock(pos, Blocks.AIR);
+                    System.out.println("RS two drives 700, split 200, rejoin, replacement 300, alias 200 passed");
                     finish.run();
                 });
             });
