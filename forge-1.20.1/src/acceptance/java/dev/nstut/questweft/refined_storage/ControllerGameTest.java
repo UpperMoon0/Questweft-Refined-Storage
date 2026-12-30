@@ -32,10 +32,14 @@ public class ControllerGameTest {
 
     // Test-only equivalent of a player linking the autocrafter without a connected client.
     private static boolean bind(MinecraftServer server, UUID team, BlockEntity machine) {
+        return link(server, team, machine, "bind");
+    }
+
+    private static boolean link(MinecraftServer server, UUID team, BlockEntity machine, String method) {
         try {
             var bindings = Class.forName("dev.nstut.questweft.Bindings");
             var of = bindings.getDeclaredMethod("of", MinecraftServer.class);
-            var bind = bindings.getDeclaredMethod("bind", UUID.class, BlockEntity.class);
+            var bind = bindings.getDeclaredMethod(method, UUID.class, BlockEntity.class);
             of.setAccessible(true);
             bind.setAccessible(true);
             return (boolean)bind.invoke(of.invoke(null, server), team, machine);
@@ -342,10 +346,34 @@ public class ControllerGameTest {
             dev.ftb.mods.ftbquests.quest.TeamData team, net.minecraft.server.level.ServerPlayer player,
             net.minecraft.world.level.block.entity.BlockEntity target) {
         long next = 62400;
+        for (String event : List.of("completed_job", "processing_order", "fluid_jobs", "fluid_order", "internal_craft", "internal_units")) {
+            var key = ResourceLocation.parse("questweft_refined_storage:" + event);
+            boolean internal = event.startsWith("internal_");
+            var settings = new net.minecraft.nbt.CompoundTag();
+            settings.putString("recipe", "questweft:pattern/example");
+            settings.putString("input", "minecraft:stick");
+            settings.putString("output", "minecraft:water");
+            var task = TaskTypes.TYPES.get(key).createTask(next++, quest);
+            task.readData(settings);
+            var saved = new net.minecraft.nbt.CompoundTag();
+            task.writeData(saved);
+            test.assertTrue(EditorRules.inputSupported(key) == internal && EditorRules.recipeSupported(key) != internal
+                    && saved.getString("input").equals(internal ? "minecraft:stick" : "")
+                    && saved.getString("recipe").equals(internal ? "" : "questweft:pattern/example")
+                    && saved.getString("output").equals("minecraft:water"), "Unsupported selector on " + event);
+        }
         var file = ServerQuestFile.INSTANCE;
         for (var metric : List.of("disks", "disk_capacity", "disk_used", "disk_percent",
                 "network_disks", "network_disk_capacity", "network_disk_used", "network_disk_percent")) {
             var type = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:" + metric));
+            var rule = EditorRules.forMetric(ResourceLocation.parse("questweft_refined_storage:" + metric));
+            String base = "refinedstorage:1k_storage_disk";
+            test.assertTrue(rule.problem("").isEmpty() == false
+                    && rule.problem(base + "{Factory:1b}").isEmpty()
+                    && rule.problem(base + "{Label:'@[[['}").isEmpty()
+                    && !rule.problem(base + "{Factory:1b}junk").isEmpty()
+                    && !rule.problem(base + "{A:".repeat(17) + "0" + "}".repeat(17)).isEmpty()
+                    && !rule.problem("minecraft:iron_ingot").isEmpty(), "Editor medium rules " + metric);
             for (String comparison : List.of("EXACT", "MAXIMUM")) {
                 var task = type.createTask(next++, quest);
                 var settings = new net.minecraft.nbt.CompoundTag();
@@ -380,6 +408,7 @@ public class ControllerGameTest {
             }
         }
         file.refreshIDMap();
+        System.out.println("Questweft RS order selector normalization and bounded SNBT editor checks passed");
         System.out.println("Questweft RS eight disk metrics invalid FILTER twice, EXACT and MAXIMUM zero rejected, valid absent counts zero");
     }
 
@@ -470,6 +499,52 @@ public class ControllerGameTest {
                             && QuestweftRefinedStorage.networkDisks(controller, id, "disk_capacity") == 1000,
                             "One backing disk counted twice");
                     System.out.println("Questweft RS two drives one disk UUID measured 1000 capacity");
+                    // The second drive presents both an alias and a second, unrelated disk.
+                    var seen = new java.util.HashSet<Object>();
+                    test.assertTrue(QuestweftRefinedStorage.disks(original, id, "disks", seen) == 1
+                            && QuestweftRefinedStorage.disks(bridge, id, "disks", seen) == -2,
+                            "A duplicate drive must not contribute a false zero");
+                    var second = new ItemStack(item);
+                    item.inventoryTick(second, level, player, 0, false);
+                    second.getOrCreateTag().putBoolean("Factory", true);
+                    var slots = bridge.getNode().getDisks();
+                    test.assertTrue(slots.insertItem(1, second, false).isEmpty(), "Second backing rejected");
+                    original.getNode().getItemDisks()[0].insert(new ItemStack(Items.DIAMOND), 200, Action.PERFORM);
+                    bridge.getNode().getItemDisks()[1].insert(new ItemStack(Items.GOLD_INGOT), 100, Action.PERFORM);
+                    test.assertTrue(QuestweftRefinedStorage.disks(bridge, id + "{Factory:1b}", "disk_used",
+                            new java.util.HashSet<>()) == 100, "Tagged local disk filter");
+                    seen.clear();
+                    test.assertTrue(QuestweftRefinedStorage.disks(original, id, "disk_used", seen) == 200
+                            && QuestweftRefinedStorage.disks(bridge, id, "disk_used", seen) == 100
+                            && QuestweftRefinedStorage.networkDisks(controller, id, "disk_used") == 300, "Partial alias overcount");
+                    test.assertTrue(link(level.getServer(), team.getTeamId(), bridge, "add"), "Second linked drive");
+                    var rival = file.getOrCreateTeamData(UUID.randomUUID());
+                    long nextId = 62700;
+                    for (String metric : List.of("disk_used", "network_disk_used")) {
+                        var distinct = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:" + metric))
+                                .createTask(nextId++, quest);
+                        var settings = new net.minecraft.nbt.CompoundTag();
+                        settings.putString("filter", id);
+                        settings.putString("scope", "LINKED");
+                        settings.putString("aggregation", "SUM");
+                        settings.putLong("threshold", 1000);
+                        distinct.readData(settings);
+                        distinct.onCreated();
+                        file.refreshIDMap();
+                        distinct.submitTask(team, player, ItemStack.EMPTY);
+                        distinct.submitTask(rival, player, ItemStack.EMPTY);
+                        test.assertTrue(team.getProgress(distinct) == 300 && rival.getProgress(distinct) == 0,
+                                metric + " linked aggregate " + team.getProgress(distinct));
+                        distinct.deleteSelf();
+                    }
+                    var detached = slots.extractItem(1, 1, false);
+                    test.assertTrue(!detached.isEmpty()
+                            && QuestweftRefinedStorage.networkDisks(controller, id, "disk_used") == 200,
+                            "Removed disk retained");
+                    test.assertTrue(slots.insertItem(1, detached, false).isEmpty()
+                            && QuestweftRefinedStorage.networkDisks(controller, id, "disk_used") == 300,
+                            "Reinserted disk lost contents");
+                    System.out.println("Questweft RS linked 200 + alias + 100 = 300 local and network, rival zero, eject/reinsert 200/300");
                     probe.done = true;
                     uptime.deleteSelf();
                     quest.deleteSelf();

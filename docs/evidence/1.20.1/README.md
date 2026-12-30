@@ -22,7 +22,7 @@ The fixture uses real mod blocks and server FTB tasks. A test-only capability at
 
 * `internal_craft` counts committed internal operations. `internal_units` counts their produced items. `completed_job` still requires an internal final pattern. `processing_order` records a completed external item order and `fluid_jobs` counts one completed fluid order. `fluid_order` records requested mB on final completion. Manual supply can finish an external order. That event proves neither a machine recipe nor the origin of the item.
 * A terminal order can use `questweft_refined_storage:pattern/<uuid>` as the recipe filter. This name UUID uses the UTF-8 SNBT for the encoded pattern tag. It identifies the layout, including slot order and NBT, independently of a vanilla recipe ID.
-* `network_disks`, `network_disk_capacity`, `network_disk_used` and `network_disk_percent` aggregate active drives by unique disk UUID. Utilization divides total usage by total capacity. Specify the disk ID and an optional NBT subset, e.g. `refinedstorage:1k_storage_disk{Factory:1b}`. The older per-drive tasks keep their existing selector. This port predates item data components.
+* `network_disks`, `network_disk_capacity`, `network_disk_used` and `network_disk_percent` aggregate active drives by unique disk UUID. Utilization divides total usage by total capacity. Specify the disk ID and an optional NBT subset, e.g. `refinedstorage:1k_storage_disk{Factory:1b}`. The per-drive tasks use the same selector. This port predates item data components.
 * `consumed_energy` measures FE actually debited by the controller over the last 20 completed ticks. `demand` still reports the requested FE per tick. `wireless_clients` counts online players with an open network item session. `external_targets` counts distinct loaded block entity positions facing active external storage nodes.
 
 ## Ownership checks
@@ -61,6 +61,12 @@ The imported chapter completed all three tasks. The test filled network storage 
 
 ## Invalid storage filters and zero goals
 
-All four local drive probes and all four network probes require a Refined Storage 1.12.4 `IStorageDiskProvider` item. Network selectors additionally support an SNBT subset. Validation precedes the network sample cache so every invalid read preserves its diagnostic, including repeated reads in the same tick.
+All four local drive probes and all four network probes require a Refined Storage 1.12.4 `IStorageDiskProvider` item. Both selectors additionally support an SNBT subset. Validation precedes the network sample cache so every invalid read preserves its diagnostic, including repeated reads in the same tick.
 
 Reproduce with the same build and chapter import commands above. The [additional server run](filters.txt) reads each registered task probe twice in one tick for iron ingots with and without tags, air, an unknown ID, an invalid ID and malformed SNBT. Each returns unavailable with the FILTER diagnostic. In FTB Quests, an iron ingot filter earns no progress under either an exact-zero or a maximum-zero goal. A valid but absent 4k medium satisfies both goals for installed count, usage and capacity. An absent medium has no finite utilization percentage and satisfies neither percentage goal.
+
+## Selector and linked drive regression
+
+Local and network readings now deduplicate disk UUIDs across all linked drives for a sum. A drive containing a duplicate and a distinct disk contributes only the latter. In the native GameTest, two linked drives with a shared 200-item disk and another 100-item disk measured 300 for the owner on both task types and zero for a rival. Ejection and reinsertion measured 200 and 300. The picker retains disk IDs with optional SNBT subsets up to 512 characters and 16 nesting levels. The editor excludes input filters on orders with no observable input and recipe filters on events with no stable pattern key. Existing encoded pattern keys still filter job, item and fluid orders.
+
+[Server excerpts and regular build hash](Multi02.txt) are from the same import procedure above with the matching core API.

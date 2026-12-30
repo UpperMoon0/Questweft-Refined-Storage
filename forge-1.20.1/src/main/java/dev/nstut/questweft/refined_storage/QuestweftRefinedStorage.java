@@ -83,17 +83,25 @@ public final class QuestweftRefinedStorage {
                             .filter(p -> p.getOutputs().stream().anyMatch(s -> s.is(i))).count()).orElse(-1L));
             for (var metric : new String[]{"disks", "disk_used", "disk_capacity", "disk_percent"}) {
                 Metrics.register(PREFIX + "network_" + metric, "minecraft:item/amethyst_shard",
-                        (target, filter) -> {
-                            // Fail outside the numeric cache so repeated reads keep the FILTER diagnostic.
-                            var selector = MediumFilter.parse(filter);
-                            if (selector == null) return Metrics.unavailable(Failure.FILTER);
-                            var n = network(target);
-                            if (n == null) return -1;
-                            return samples.get(n, n.getLevel().getGameTime(), metric + "/" + filter,
-                                    () -> networkDisks(n, selector, metric));
+                        new Metrics.MultiProbe() {
+                            @Override public long read(BlockEntity target, String filter) {
+                                var selector = MediumFilter.parse(filter);
+                                if (selector == null) return Metrics.unavailable(Failure.FILTER);
+                                var n = network(target);
+                                if (n == null) return -1;
+                                return samples.get(n, n.getLevel().getGameTime(), metric + "/" + filter,
+                                        () -> networkDisks(n, selector, metric, new java.util.HashSet<>()));
+                            }
+
+                            @Override public long readUnique(BlockEntity target, String filter, java.util.Set<Object> seen) {
+                                var selector = MediumFilter.parse(filter);
+                                if (selector == null) return Metrics.unavailable(Failure.FILTER);
+                                var n = network(target);
+                                return n == null ? -1 : networkDisks(n, selector, metric, seen);
+                            }
                         }, QuestweftRefinedStorage::network);
                 Metrics.register(PREFIX + metric, "minecraft:item/amethyst_shard",
-                        (target, filter) -> disks(target, filter, metric), target -> target);
+                        (Metrics.MultiProbe)(target, filter, seen) -> disks(target, filter, metric, seen), target -> target);
             }
         });
     }
@@ -121,41 +129,45 @@ public final class QuestweftRefinedStorage {
                 .filter(node -> id == null || id.equals(node.getId())).count();
     }
 
-    private static long disks(BlockEntity target, String filter, String metric) {
-        var id = ResourceLocation.tryParse(filter);
-        if (id == null || !(BuiltInRegistries.ITEM.get(id) instanceof IStorageDiskProvider))
-            return Metrics.unavailable(Failure.FILTER);
+    static long disks(BlockEntity target, String filter, String metric, java.util.Set<Object> seen) {
+        var selector = MediumFilter.parse(filter);
+        if (selector == null) return Metrics.unavailable(Failure.FILTER);
         if (network(target) == null) return -1;
         var node = API.instance().getNetworkNodeManager((ServerLevel) target.getLevel()).getNode(target.getBlockPos());
         if (!(node instanceof DiskDriveNetworkNode drive)) return -1;
-        return totals(java.util.List.of(drive), metric, stack -> stack.is(BuiltInRegistries.ITEM.get(id)));
+        return totals(java.util.List.of(drive), metric, selector, seen);
     }
 
     static long networkDisks(BlockEntity target, String filter, String metric) {
         var selector = MediumFilter.parse(filter);
         if (selector == null) return Metrics.unavailable(Failure.FILTER);
         var n = network(target);
-        return n == null ? -1 : networkDisks(n, selector, metric);
+        return n == null ? -1 : networkDisks(n, selector, metric, new java.util.HashSet<>());
     }
 
-    private static long networkDisks(INetwork n, MediumFilter selector, String metric) {
+    private static long networkDisks(INetwork n, MediumFilter selector, String metric, java.util.Set<Object> seen) {
         var drives = n.getNodeGraph().all().stream().map(INetworkNodeGraphEntry::getNode)
                 .filter(node -> node.isActive() && node.getNetwork() == n)
                 .filter(DiskDriveNetworkNode.class::isInstance).map(DiskDriveNetworkNode.class::cast).toList();
-        return totals(drives, metric, selector::matches);
+        return totals(drives, metric, selector, seen);
     }
 
     private static long totals(Iterable<DiskDriveNetworkNode> drives, String metric,
-                               java.util.function.Predicate<ItemStack> filter) {
+                               MediumFilter filter, java.util.Set<Object> seen) {
         long count = 0, used = 0, capacity = 0;
-        var seen = new java.util.HashSet<java.util.UUID>();
+        var unique = new java.util.HashSet<java.util.UUID>();
+        boolean duplicate = false;
         for (var drive : drives) {
             for (int i = 0; i < drive.getDisks().getSlots(); i++) {
                 var stack = drive.getDisks().getStackInSlot(i);
-                if (stack.isEmpty() || !filter.test(stack)) continue;
+                if (stack.isEmpty() || !filter.matches(stack)) continue;
                 var uuid = ((IStorageDiskProvider)stack.getItem()).getId(stack);
                 if (uuid == null) return -1;
-                if (!seen.add(uuid)) continue;
+                if (seen.contains(uuid)) {
+                    duplicate = true;
+                    continue;
+                }
+                if (!unique.add(uuid)) continue;
                 var disk = drive.getItemDisks()[i];
                 if (disk == null) disk = drive.getFluidDisks()[i];
                 if (disk == null) return -1;
@@ -165,12 +177,16 @@ public final class QuestweftRefinedStorage {
                 capacity += disk.getCapacity();
             }
         }
-        return switch (metric) {
+        if (count == 0 && duplicate) return -2;
+        long value = switch (metric) {
             case "disks" -> count;
             case "disk_used" -> used;
             case "disk_capacity" -> capacity;
             default -> TickSamples.percent(used, capacity);
         };
+        // Publish disk UUIDs only after every slot and this measurement are valid.
+        if (value >= 0) seen.addAll(unique);
+        return value;
     }
 
     // Count loaded target block positions, not inventory contents or capability wrappers.
