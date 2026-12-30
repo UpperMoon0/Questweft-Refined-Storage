@@ -34,6 +34,18 @@ For fluid and FE examples see [NeoForge 1.21.1](../neoforge-1.21.1/NETWORK.md) a
 
 NeoForge 1.21.1 uses Refined Storage 2.0.13. NeoForge 26.1.2 uses 3.5.0.
 
+## Editing and diagnosing a task
+
+Start with the [stock workshop](../examples/README.md). Reopen the saved task and compare its fields against the [Core field checklist](https://github.com/UpperMoon0/Questweft/blob/9822a86a5e3b987230e9245530b295babdfb7b6a/docs/migration.md#field-checklist). See the [client and server records](acceptance.md#editor-and-chapter-evidence) for coverage by version.
+
+| Fields | Try this | If progress stalls |
+| --- | --- | --- |
+| `type`, task ID | Choose a supported row above and let FTB assign a unique ID. | Restore a missing adapter before saving. Changing the ID disconnects existing progress. |
+| `scope`, `aggregation` | Use `LINKED` and `SUM` for stock across two networks. | Run `/questweft links`. Two endpoints on one network count its stock once. Keep both networks powered and loaded. |
+| `filter`, `comparison`, `threshold` | Select `minecraft:iron_ingot` for item stock and `MINIMUM` 64. Maximum and minimum include equality. | Use a valid disk for capacity tasks. In the [Forge 1.20.1 zero tests](evidence/1.20.1/README.md#invalid-storage-filters-and-zero-goals), an invalid disk never passed. An absent valid type gave zero count, capacity and use, with no percentage. |
+| `duration`, `grace` | Set 100 and 0 for five uninterrupted seconds at 20 TPS. Set duration 0 for one reading. | Grace pauses an observed miss. A missing reading breaks a streak immediately. |
+| `count`, `output`, `input`, `recipe` | On NeoForge select one completed item order with count 1 and output `minecraft:stick`. | Use `internal_craft` for observed input and output. It has no Minecraft recipe selector. The three completed order types accept output only. |
+
 ## For players
 
 Link the controller or an active node for network tasks. Use an active endpoint for [legacy network disk totals](../forge-1.12.2/README.md#network-disks). Link the drive itself for per-drive disk readings and the crafter holding the pattern for internal crafts. Keep the chunk loaded. A powered network with a blocked crafting request can show jobs without adding craft progress. Check available ingredients and output space.

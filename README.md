@@ -11,6 +11,8 @@ Give a storage network a job in the quest book. Ask teams to keep a reserve of i
 
 On Forge 1.20.1, [import the foundry chapter](docs/evidence/1.20.1/README.md#play-the-chapter) to try three team goals for production, item orders and fluid orders.
 
+[Editor captures and verified imports](docs/acceptance.md#editor-and-chapter-evidence) · [Field troubleshooting](docs/tasks.md#editing-and-diagnosing-a-task)
+
 ## Minecraft targets
 
 The main guide describes NeoForge 1.21.1. Use the matching loader build on both sides. These experimental ports have separate dependency pins and task lists. Test on a copy of your world.
@@ -126,7 +128,7 @@ Link the controller or an active node. Choose one disk tier. A repeated UUID cou
 
 On Forge 1.20.1, network selectors accept an optional NBT subset, for example `refinedstorage:1k_storage_disk{Factory:1b}`. Local disk tasks still take an item ID.
 
-On NeoForge, bind a powered network endpoint and select the exact disk item, for example `refinedstorage:1k_storage_disk`. Active drives sharing a backing count that backing once. An unlimited disk reports usage but has no capacity or percentage reading. Disk item IDs cannot constrain arbitrary components.
+On NeoForge, bind a powered network endpoint and select the exact disk item, for example `refinedstorage:1k_storage_disk`. Active drives sharing a backing count that backing once. An unlimited disk reports usage but has no capacity or percentage reading. For a narrower match use `refinedstorage:1k_storage_disk[minecraft:enchantment_glint_override=true]`. Unspecified components are ignored. See the [1.21.1 SNBT example](neoforge-1.21.1/examples/components.snbt) or [26.1.2 JSON5 example](neoforge-26.1.2/examples/components.json5).
 
 On both NeoForge ports, use `wireless_users` with an empty filter to count players with an open, reachable wireless grid on this network. The `wireless` task counts transmitters. [Server checks](neoforge-1.21.1/NETWORK.md) used controlled connectivity, without a player operating the menu.
 
@@ -150,7 +152,7 @@ Percentages round down. Zero capacity has no utilization. Network stock includes
 
 ### Count internal autocrafts
 
-Bind the autocrafter holding the pattern. In **Internal autocrafts**, enter an output such as `minecraft:stick` and an operation count. The input field matches the first consumed item in pattern order. Empty input and output fields accept any item. Leave the recipe field blank because the network stores a pattern layout without the original Minecraft recipe ID.
+Bind the autocrafter holding the pattern. In **Internal autocrafts**, enter an output such as `minecraft:stick` and an operation count. The input field matches the first consumed item in pattern order. Empty input and output fields accept any item. NeoForge omits the recipe selector because the network stores a layout without the original Minecraft recipe ID. Leave the recipe field blank where shown.
 
 Each internal pattern iteration that commits its items qualifies once, including intermediate products in a larger job. A batch of four sticks counts once. This condition excludes imports, external processing patterns, returned buffers, and manual crafting. Delivery and whole-job success are separate concepts.
 

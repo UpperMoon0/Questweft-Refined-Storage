@@ -2,6 +2,8 @@
 
 Use a disposable world with the [matching dependencies](../README.md). These chapters are preview fixtures awaiting in-game import checks. The loose SNBT files beside this guide are task fragments for manual editing.
 
+For a server-tested chapter, use the [Forge 1.16.5 order trial](../docs/evidence/1.16.5/README.md#install-the-playable-chapter) or the [Forge 1.20.1 foundry](../docs/evidence/1.20.1/README.md#play-the-chapter). These have separate task IDs and dependencies. See the [editor captures and import results](../docs/acceptance.md#editor-and-chapter-evidence).
+
 ## Install one chapter
 
 Start once to create the quest book, stop the server and back up the world and configuration. Copy only the entry for your version into the server instance. In single-player use the instance's config folder. Check the existing book for IDs starting with `6150` before copying. Never overwrite quests or reuse IDs already assigned to other tasks.

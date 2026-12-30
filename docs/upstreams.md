@@ -18,6 +18,18 @@ This matrix tracks reviewed upstream source and binary availability. An upstream
 * **1.21.1 and 26.1.2** — Under refinedstorage-network/src/main/java/com/refinedmods/refinedstorage/api/network/impl, NetworkImpl.java dispatches add, removal, split and merge to components. storage/StorageNetworkComponentImpl.java adds/removes sources as containers join or leave. Distinguish aggregated storage from disks. node/AbstractNetworkNode.java extracts idle energy when active. node/controller/ControllerNetworkNode.java distinguishes actual storage from active contributions, with a separate display state. Version 3 adds details listeners and a five-tick energy notification interval. The common module's AbstractBaseNetworkNodeContainerBlockEntity.calculateActive includes loaded state, redstone and energy rules. Require network membership as well. ImporterNetworkNode and ExporterNetworkNode delegate to transfer strategies.
 * **Modern autocrafting** — refinedstorage-autocrafting-api/.../task/TaskImpl.java:140,240,295 lets cancelled tasks reach COMPLETED after returning internal storage. Network impl/autocrafting/TaskContainer.java:109–117 invokes taskCompleted even on exceptions. Require a successful step, actual completed state, and a non-cancelled snapshot. A toast, task disappearance, or callback alone is insufficient. The common module stores cancellation through TaskSnapshotPersistence in 2.x and TaskSnapshotCodecs in 3.x. Task listeners attach to storage and can intercept inserted resources for external patterns, so task fulfillment alone does not establish manufacture.
 
+### Checks against pinned binaries
+
+The tests below inspect bytecode for the corresponding artifact above. Rerun them when changing a pin. A matching call site alone cannot verify live progress. Compare the [server results and editor captures](acceptance.md#editor-and-chapter-evidence) and the [Forge 1.12.2 disassembly procedure](evidence/1.12.2/topology.md).
+
+| Target | Test | What it checks |
+| --- | --- | --- |
+| forge-1.12.2 | [CraftTransformerTest](../forge-1.12.2/src/test/java/dev/nstut/questweft/refined_storage/launch/CraftTransformerTest.java) | Check injected completion calls on the transformed class. |
+| forge-1.16.5 | [OrderContractTest](../forge-1.16.5/src/test/java/dev/nstut/questweft/refined_storage/OrderContractTest.java) | Both result buffers are checked before terminal return. |
+| forge-1.20.1 | [OrderContractTest](../forge-1.20.1/src/test/java/dev/nstut/questweft/refined_storage/OrderContractTest.java) | Both result buffers are checked before terminal return. |
+| neoforge-1.21.1 | [InternalCraftContractTest](../neoforge-1.21.1/src/test/java/dev/nstut/questweft/refined_storage/InternalCraftContractTest.java) | Extraction and output processing precede `useIteration`. |
+| neoforge-26.1.2 | [InternalCraftContractTest](../neoforge-26.1.2/src/test/java/dev/nstut/questweft/refined_storage/InternalCraftContractTest.java) | Extraction and output processing precede `useIteration`. |
+
 ### Adapter hook
 
 In 2.0.13, InternalTaskPattern.step simulates extraction before consuming ingredients, returning outputs and byproducts, and calling useIteration. The mixin uses the executed ingredient list and resolves the pattern provider through AutocraftingNetworkComponent.getProviderByPattern as AutocrafterBlockEntity.lookupProvider does. InternalCraftContractTest checks ordered extraction, output and iteration calls against the pinned jar.
