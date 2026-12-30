@@ -92,6 +92,12 @@ Use the namespace `questweft_refined_storage`. Item stock and patterns require a
 
 Link an active network endpoint and leave the filter empty. Use a minimum of 1000 on fluid export for one bucket in a rolling second at 20 TPS. Circulation counts again. Removing an exporter removes its contribution. Compare actual energy extraction with configured demand in FE per tick only after aligning their units. See the [1.21.1](neoforge-1.21.1/NETWORK.md) and [26.1.2](neoforge-26.1.2/NETWORK.md) fixtures.
 
+### Processing patterns on NeoForge
+
+| Task | What counts |
+|---|---|
+| `processing_patterns` | Processing patterns on the linked network. Leave the filter blank for all or enter the encoded pattern UUID. |
+
 ### External orders on NeoForge
 
 | Task | What counts |

@@ -13,15 +13,16 @@ Each column represents one loader build. See [dependency pins and testing status
 | `imported_items`, `exported_items` | Yes | Yes | Yes | Yes | Yes |
 | `completed_job` | Yes | Yes | Yes | Yes | Yes |
 | `network_disks`, `network_disk_capacity`, `network_disk_used`, `network_disk_percent` | Yes | Yes | Yes | Yes | Yes |
-| `imported_fluid`, `exported_fluid` | No | No | Yes | Yes | Yes |
+| `imported_fluid`, `exported_fluid` | Yes | No | Yes | Yes | Yes |
 | `consumption` | No | Yes | No | Yes | Yes |
 | `imported_fluids`, `exported_fluids`, `processing_job`, `fluid_job` | No | Yes | No | No | No |
 | `wireless_users` | No | Yes | No | Yes | Yes |
 | `completed_external_job`, `completed_fluid_job` | No | No | No | Yes | Yes |
 | `internal_units`, `processing_order`, `fluid_jobs`, `fluid_order` | No | No | Yes | No | No |
-| `external_targets` | No | Yes | Yes | No | No |
-| `consumed_energy`, `wireless_clients` | No | No | Yes | No | No |
-| Total | 27 | 34 | 36 | 33 | 33 |
+| `external_targets` | Yes | Yes | Yes | No | No |
+| `consumed_energy`, `wireless_clients` | Yes | No | Yes | No | No |
+| `processing_patterns` | No | No | No | Yes | Yes |
+| Total | 32 | 34 | 36 | 34 | 34 |
 
 The table counts task IDs in the source. The [Forge 1.20.1 trial](evidence/1.20.1/README.md) used a staged Core with `Processing.registerFluidJobs`. A [clean consumer build](acceptance.md) passed with Core revision `036ede8`. Preview binaries can share version 0.0.1 and differ in API support.
 
