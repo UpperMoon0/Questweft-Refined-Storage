@@ -5,7 +5,12 @@ import sys
 
 root = Path(__file__).resolve().parents[2]
 module = root / 'forge-1.16.5'
-dest = Path(sys.argv[1]).resolve()
+work = Path(sys.argv[1]).resolve()
+work.mkdir()
+(work / 'gradle').mkdir()
+for script in (root / 'gradle').glob('*.gradle'):
+    shutil.copy(script, work / 'gradle')
+dest = work / module.name
 dest.mkdir()
 for name in ('build.gradle', 'settings.gradle'):
     shutil.copy(module / name, dest)

@@ -27,9 +27,16 @@ Link a powered endpoint. Network readings count active devices. Shared readings 
 - `patterns` accepts an optional output item ID. Leave it blank to count every registered pattern.
 - `disks`, `disk_capacity`, `disk_used` and `disk_percent` require a disk drive as the target and a disk item filter. The drive contributes its own disks. Item and fluid disks use separate item IDs. A negative capacity makes capacity and percentage unavailable.
 
+- To aggregate drives on a network, use `network_disks`, `network_disk_capacity`, `network_disk_used` or `network_disk_percent` with one disk item ID. The percentage uses the sum of used units divided by the sum of capacity. A network split excludes disconnected drives.
+- `consumption` counts actual controller debits over 20 completed ticks in FE. A creative controller bypasses normal debits. `wireless_users` counts online players in the active wireless item manager.
+
 ## Internal craft
 
 Link the crafter holding the pattern. Select `internal_craft` and set the output to `minecraft:stick`. One internal iteration counts once, including intermediate steps. The optional input matches the first actual extracted item. Leave the recipe field blank. The upstream pattern does not preserve a Minecraft recipe ID. External patterns, simulated extractions and storage delivery retries cannot trigger this task.
+
+For an external item order select `processing_job` and filter by requested item. For a fluid order select `fluid_job` and filter by fluid ID. Both count completed orders. A 1,000 mB request returned in 400 and 600 mB increments earns one credit when the return is complete. The tracked resource may come from a manual insertion, so use separate evidence for manufacturing.
+
+[Import the order chapter](../docs/evidence/1.16.5/README.md#install-the-playable-chapter) to try the four measurements.
 
 ## Integrated factory test
 
