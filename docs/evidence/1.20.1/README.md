@@ -80,3 +80,11 @@ Refined Storage 1.12.4 uses `CraftingTask.onTrackedInsert(ItemStack, int)` and `
 The native test counts three mounts on two distinct block entities with independent Forge inventory wrappers over one shared container as one backing. An absent endpoint contributes nothing. A wrapper which exposes no underlying identity cannot prove an alias. This fixture uses test capabilities on real blocks, without a graphical client, a second storage mod or a process restart.
 
 [Server excerpts and regular build hash](Mounted01.txt) are from the same import procedure above with the matching core API.
+
+## Linked disk utilization in either order
+
+For `SUM`, the disk percentage probes divide the total used space by the total capacity of the unique disk UUIDs. The integer percentage is rounded down once. This requires core's `Metrics.MultiProbe.finish` hook. The ordinary disk count, capacity and used-space probes retain their additive behavior.
+
+The native fixture fills a 1,000-item disk X and installs its copied UUID beside an empty 1,000-item disk Y on a second drive. Standalone readings are 100% and 50%. Both link orders on real FTB tasks must read 50% locally and network-wide, with zero rival progress.
+
+[Server excerpts and regular build hash](Weighted01.txt) are from the same import procedure above with the matching core API.

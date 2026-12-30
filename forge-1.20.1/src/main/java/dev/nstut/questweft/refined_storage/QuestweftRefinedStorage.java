@@ -87,7 +87,7 @@ public final class QuestweftRefinedStorage {
                             .filter(p -> p.getOutputs().stream().anyMatch(s -> s.is(i))).count()).orElse(-1L));
             for (var metric : new String[]{"disks", "disk_used", "disk_capacity", "disk_percent"}) {
                 Metrics.register(PREFIX + "network_" + metric, "minecraft:item/amethyst_shard",
-                        new Metrics.MultiProbe() {
+                        new DiskProbe() {
                             @Override public long read(BlockEntity target, String filter) {
                                 var selector = MediumFilter.parse(filter);
                                 if (selector == null) return Metrics.unavailable(Failure.FILTER);
@@ -105,7 +105,11 @@ public final class QuestweftRefinedStorage {
                             }
                         }, QuestweftRefinedStorage::network);
                 Metrics.register(PREFIX + metric, "minecraft:item/amethyst_shard",
-                        (Metrics.MultiProbe)(target, filter, seen) -> disks(target, filter, metric, seen), target -> target);
+                        new DiskProbe() {
+                            @Override public long readUnique(BlockEntity target, String filter, java.util.Set<Object> seen) {
+                                return disks(target, filter, metric, seen);
+                            }
+                        }, target -> target);
             }
         });
     }
@@ -156,6 +160,31 @@ public final class QuestweftRefinedStorage {
         return totals(drives, metric, selector, seen);
     }
 
+    // Keep denominators until all distinct UUIDs are known. Separate batches can
+    // have identical usage and capacity, so each needs its own identity in the set.
+    private static final class Usage {
+        final long used;
+        final long capacity;
+
+        Usage(long used, long capacity) {
+            this.used = used;
+            this.capacity = capacity;
+        }
+    }
+
+    private abstract static class DiskProbe implements Metrics.MultiProbe {
+        @Override public long finish(java.util.Set<Object> seen, long sum) {
+            long used = 0, capacity = 0;
+            for (var part : seen) {
+                if (part instanceof Usage batch) {
+                    used = Math.addExact(used, batch.used);
+                    capacity = Math.addExact(capacity, batch.capacity);
+                }
+            }
+            return capacity > 0 ? TickSamples.percent(used, capacity) : sum;
+        }
+    }
+
     private static long totals(Iterable<DiskDriveNetworkNode> drives, String metric,
                                MediumFilter filter, java.util.Set<Object> seen) {
         long count = 0, used = 0, capacity = 0;
@@ -189,7 +218,10 @@ public final class QuestweftRefinedStorage {
             default -> TickSamples.percent(used, capacity);
         };
         // Publish disk UUIDs only after every slot and this measurement are valid.
-        if (value >= 0) seen.addAll(unique);
+        if (value >= 0) {
+            seen.addAll(unique);
+            if (metric.equals("disk_percent")) seen.add(new Usage(used, capacity));
+        }
         return value;
     }
 

@@ -552,6 +552,37 @@ public class ControllerGameTest {
                             "Reinserted disk lost contents");
                     System.out.println("Questweft RS linked 200 + alias + 100 = 300 local and network, rival zero, eject/reinsert 200/300");
                     probe.done = true;
+                    var empty = new ItemStack(item);
+                    item.inventoryTick(empty, level, player, 0, false);
+                    test.assertTrue(!slots.extractItem(1, 1, false).isEmpty() && slots.insertItem(1, empty, false).isEmpty(),
+                            "Empty disk replacement failed");
+                    original.getNode().getItemDisks()[0].insert(new ItemStack(Items.DIAMOND), 800, Action.PERFORM);
+                    test.assertTrue(QuestweftRefinedStorage.disks(original, id, "disk_percent", new java.util.HashSet<>()) == 100
+                            && QuestweftRefinedStorage.disks(bridge, id, "disk_percent", new java.util.HashSet<>()) == 50,
+                            "Expected full X and copied X plus empty Y");
+                    for (boolean reverse : List.of(false, true)) {
+                        test.assertTrue(bind(level.getServer(), team.getTeamId(), reverse ? bridge : original)
+                                && link(level.getServer(), team.getTeamId(), reverse ? original : bridge, "add"),
+                                "Bind percentage order " + reverse);
+                        for (String metric : List.of("disk_percent", "network_disk_percent")) {
+                            var percent = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:" + metric))
+                                    .createTask(nextId++, quest);
+                            var terms = new net.minecraft.nbt.CompoundTag();
+                            terms.putString("filter", id);
+                            terms.putString("scope", "LINKED");
+                            terms.putString("aggregation", "SUM");
+                            terms.putLong("threshold", 100);
+                            percent.readData(terms);
+                            percent.onCreated();
+                            file.refreshIDMap();
+                            percent.submitTask(team, player, ItemStack.EMPTY);
+                            percent.submitTask(rival, player, ItemStack.EMPTY);
+                            test.assertTrue(team.getProgress(percent) == 50 && rival.getProgress(percent) == 0,
+                                    metric + " reversed " + reverse + " reported " + team.getProgress(percent));
+                            percent.deleteSelf();
+                        }
+                    }
+                    System.out.println("Questweft RS full X + alias X and empty Y linked SUM 50% both orders local and network, rival zero");
                     uptime.deleteSelf();
                     quest.deleteSelf();
                     chapter.deleteSelf();
