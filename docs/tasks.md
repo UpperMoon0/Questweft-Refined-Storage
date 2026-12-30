@@ -22,7 +22,7 @@ Each column represents one loader build. See [dependency pins and testing status
 | `external_targets`, `consumed_energy`, `wireless_clients` | No | No | Yes | No | No |
 | Total | 27 | 33 | 36 | 33 | 33 |
 
-The table counts task IDs in the source. The [Forge 1.20.1 trial](evidence/1.20.1/README.md) used a staged Core with `Processing.registerFluidJobs`. Confirm that API exists in the matching Core before installing. Preview binaries can share version 0.0.1 and differ in API support.
+The table counts task IDs in the source. The [Forge 1.20.1 trial](evidence/1.20.1/README.md) used a staged Core with `Processing.registerFluidJobs`. A [clean consumer build](acceptance.md) passed with Core revision `036ede8`. Preview binaries can share version 0.0.1 and differ in API support.
 
 Link the Forge 1.20.1 crafter for order and output tasks. One internal operation yielding nine nuggets counts once for `internal_craft` and nine times for `internal_units`. An external fluid request for one bucket fulfilled in two partial returns gives one `fluid_jobs` and 1,000 mB of `fluid_order` on completion. Manual returns can satisfy external orders. Filter a terminal order by `questweft_refined_storage:pattern/<uuid>` to match its encoded layout including slot order and NBT. This identifier uses the name UUID of the tag’s UTF-8 SNBT and does not identify a machine recipe.
 

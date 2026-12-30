@@ -16,7 +16,7 @@ The autocrafter receives a two-stage plan directly. One cancelled order and one 
 
 The Forge 1.16.5 integrated client ran both storage fixtures together in a fresh flat world with software rendering. The harness called the same server tick methods as the separate client profiles. Look for `QUESTWEFT_RS_FACE_16_OK` for transfer acceptance. One operation had committed at cancellation. The retry must count one order and preserve the original operation.
 
-The Forge 1.20.1 trial used Core SHA-256 `d4a2a8951394061309cc1452a6903f1bcf8f8746772ba89249e4ba5ccf098007`. The adapter needs `Processing.registerFluidJobs`, absent from Core revision `0f31e6a`. The trial covers the recorded binaries only. Verify a clean consumer build against the intended Core before deployment.
+The Forge 1.20.1 trial used Core SHA-256 `d4a2a8951394061309cc1452a6903f1bcf8f8746772ba89249e4ba5ccf098007`. A separate clean Forge 1.20.1 consumer build passed with Core 0.0.1 from [036ede8](https://github.com/UpperMoon0/Questweft/commit/036ede8), which provides `Processing.registerFluidJobs`. The gameplay results apply to the binaries recorded in the trial.
 
 That trial credited one fluid order only after 400 and 600 mB had returned. The controller lost 240 FE over 20 ticks and the creative controller reported zero. Two storage nodes facing one barrel counted one target. Device work ran directly against test tank capabilities. Wireless clients, simultaneous cross-mod proxies and a full process restart during this trial remain unverified.
 
