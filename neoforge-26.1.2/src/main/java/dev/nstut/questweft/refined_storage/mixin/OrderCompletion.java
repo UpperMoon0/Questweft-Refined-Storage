@@ -7,7 +7,6 @@ import com.refinedmods.refinedstorage.common.autocrafting.autocrafter.Autocrafte
 import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
 import dev.nstut.questweft.api.Processing;
 import dev.nstut.questweft.refined_storage.CompletedOrder;
-import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -43,8 +42,8 @@ abstract class OrderCompletion implements dev.nstut.questweft.refined_storage.Or
                 if (access.questweft$pattern().layout().outputs().stream().anyMatch(o -> item.equals(o.resource())))
                     operation = receipt.questweft$lastIteration();
             }
-            Processing.record(machine, "questweft_refined_storage:completed_job", operation, null,
-                    ItemStack.EMPTY, item.toItemStack());
+            Processing.recordQuantity(machine, "questweft_refined_storage:completed_job", operation,
+                    item.toItemStack(), 1);
             return;
         }
         // RS omits completed external patterns from its serialized task snapshot.

@@ -16,10 +16,30 @@ The meter resolves only loaded endpoints and never requests energy extraction.
 
 Use Questweft 0.0.1 with the Processing.registerOutput API for the
 [additional examples](examples/orders.snbt). Link the autocrafter that owns the order.
+Completed orders accept only output filters. The internal craft task can also
+match an input. RS stores a layout and pattern UUID, so the editor omits the
+unavailable Minecraft recipe selector.
 
 * `internal_craft` measures individual operations. `completed_job` requires an internal root pattern and counts the order once. The final operation and its order share an identity, so the operation cannot also satisfy a dependent quest it just unlocked.
 * `completed_external_job` (item) and `completed_fluid_job` (fluid) each require a completed external root with the requested resource, all iterations sent and received, no outstanding outputs and empty staging storage. A manual return can fulfill the order. Neither task proves a specific machine or recipe. Filters are registry IDs. RS omits completed external stages from its saved snapshot, so a reload after the external stage disappears but before the order finishes cannot certify it. Missing evidence gives no credit.
-* `network_disks`, `network_disk_used`, `network_disk_capacity` and `network_disk_percent` aggregate mounted disks across active drives reachable from a powered endpoint. Use an exact disk item ID, such as `refinedstorage:1k_storage_disk`. Multiple references to one repository backing contribute once. Percentage uses total stored divided by total capacity, rounded down. The local disk tasks still refer to a single drive. Both scopes report the amount on an unlimited disk and leave capacity and percentage unavailable. Disk IDs do not constrain arbitrary components.
+* `network_disks`, `network_disk_used`, `network_disk_capacity` and `network_disk_percent` aggregate mounted disks across active drives reachable from a powered endpoint. Use an exact disk item ID, such as `refinedstorage:1k_storage_disk`. Multiple references to one repository backing contribute once. Percentage uses total stored divided by total capacity, rounded down. The local disk tasks still refer to a single drive. Both scopes report the amount on an unlimited disk and leave capacity and percentage unavailable. Bare disk IDs match all components.
+
+## Matching mounted disks
+
+Use the matching Questweft 0.0.1 build with StackFilter and Metrics.MultiProbe.
+A drive counts each resolved backing once across its matching slots. A linked
+sum also excludes copies already observed on an earlier drive, while including
+any distinct disks on that same drive. For combined utilization across the whole
+network use `network_disk_percent` instead of summing percentages. The existing bare item
+ID keeps matching every stack of that item. To restrict the [selection](examples/components.snbt),
+append vanilla item components in the filter text. For example,
+`refinedstorage:1k_storage_disk[minecraft:enchantment_glint_override=true]` requires
+a true glint override, and `refinedstorage:1k_storage_disk[!minecraft:enchantment_glint_override]`
+requires the component to be absent. An explicit false value differs from an
+absent component. Unspecified components, including storage identity, are ignored.
+The filter compares effective component values exactly. Use built-in registries,
+at most 512 characters and at most 16 opening brackets, braces or parentheses.
+Malformed filters and components requiring unavailable registry data are rejected.
 
 ## Verification
 
@@ -55,3 +75,14 @@ WirelessGrid with a controlled item context. Active, inactive and unreachable
 states returned the expected connectivity, and the test rejected any forced
 chunk resolution or energy drain. A connected human-operated menu was outside
 the scope of this test.
+
+Two mounted disks held 200 and 500 items. Their bare item ID selected 700.
+Requiring a true glint override selected 200, false selected zero and absence
+selected 500. Local readings checked the first drive independently. The editor
+rule rejected unknown components and trailing text.
+
+The alias test inserted a copy of the 200-item disk in two slots of the
+other drive. Those slots counted as one local disk. With the original
+drive already sampled, the copied slots contributed nothing to a linked
+sum. Adding a separate 100-item disk to the second drive gave the linked
+team 300 through the FTB measurement task and the other team zero.

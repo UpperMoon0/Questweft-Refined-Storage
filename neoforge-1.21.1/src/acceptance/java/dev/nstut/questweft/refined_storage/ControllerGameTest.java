@@ -142,6 +142,9 @@ public class ControllerGameTest {
                 var other = file.getOrCreateTeamData(UUID.randomUUID());
                 test.assertTrue(bind(level.getServer(), team.getTeamId(), machine), "Cannot bind autocrafter");
                 var type = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:completed_job"));
+                test.assertTrue(dev.nstut.questweft.api.Processing.output(ResourceLocation.parse("questweft_refined_storage:completed_job")).jobs()
+                        && dev.nstut.questweft.api.Processing.withoutRecipe(ResourceLocation.parse("questweft_refined_storage:internal_craft")),
+                        "Invalid order or recipe selectors");
                 var job = type.createTask(62004, quest);
                 var intermediate = type.createTask(62005, quest);
                 var work = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:internal_craft")).createTask(62006, quest);
@@ -361,12 +364,53 @@ public class ControllerGameTest {
         }
     }
 
+
+    private static void linkedDrives(GameTestHelper test, BlockEntity first, BlockEntity second, String filter) {
+        var server = test.getLevel().getServer();
+        var file = ServerQuestFile.INSTANCE;
+        var team = file.getOrCreateTeamData(UUID.randomUUID());
+        var rival = file.getOrCreateTeamData(UUID.randomUUID());
+        var quest = new Quest(62031, new Chapter(62032, file, new ChapterGroup(62033, file)));
+        var type = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:disk_used"));
+        var task = type.createTask(62034, quest);
+        var settings = new net.minecraft.nbt.CompoundTag();
+        settings.putString("filter", filter);
+        settings.putString("scope", "LINKED");
+        settings.putLong("threshold", 1000);
+        settings.putInt("duration", 0);
+        task.readData(settings, test.getLevel().registryAccess());
+        task.onCreated();
+        test.assertTrue(bind(server, team.getTeamId(), first), "Bind first drive");
+        try {
+            var bindings = Class.forName("dev.nstut.questweft.Bindings");
+            var of = bindings.getDeclaredMethod("of", MinecraftServer.class);
+            var add = bindings.getDeclaredMethod("add", UUID.class, BlockEntity.class);
+            var measure = task.getClass().getDeclaredMethod("measure", TeamData.class, MinecraftServer.class);
+            of.setAccessible(true);
+            add.setAccessible(true);
+            measure.setAccessible(true);
+            test.assertTrue((boolean)add.invoke(of.invoke(null, server), team.getTeamId(), second), "Link second drive");
+            measure.invoke(task, team, server);
+            measure.invoke(task, rival, server);
+            test.assertTrue(team.getProgress(task) == 300 && rival.getProgress(task) == 0,
+                    "Linked disk total " + team.getProgress(task) + " expected 300");
+            System.out.println("RS copied local disk 200, linked overlap 200+100=300, rival 0 passed");
+        } catch (ReflectiveOperationException failure) {
+            throw new AssertionError(failure);
+        } finally {
+            bind(server, team.getTeamId(), null);
+            task.deleteSelf();
+        }
+    }
+
     private static void verifyDisks(GameTestHelper test, Runnable finish) {
         var level = test.getLevel();
         var drive = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("refinedstorage:disk_drive")).orElseThrow();
         var cable = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("refinedstorage:cable")).orElseThrow();
         var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("refinedstorage:1k_storage_disk")).orElseThrow();
         var disk = (com.refinedmods.refinedstorage.common.api.storage.StorageContainerItem)item;
+        String diskId = "refinedstorage:1k_storage_disk";
+        var bare = dev.nstut.questweft.api.StackFilter.parse(diskId);
         var user = new net.neoforged.neoforge.common.util.FakePlayer(level,
                 new com.mojang.authlib.GameProfile(UUID.nameUUIDFromBytes("OfflinePlayer:WeftDisk".getBytes(
                         java.nio.charset.StandardCharsets.UTF_8)), "WeftDisk"));
@@ -384,6 +428,7 @@ public class ControllerGameTest {
             }
             void insert(BlockPos pos, int count) {
                 var stack = new net.minecraft.world.item.ItemStack(item);
+                if (pos.equals(first)) stack.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
                 item.inventoryTick(stack, level, user, 0, false);
                 var inventory = inventory(pos);
                 inventory.setItem(0, stack);
@@ -396,11 +441,11 @@ public class ControllerGameTest {
                 var metric = ResourceLocation.parse("questweft_refined_storage:network_disk_used");
                 var network = (Network)Metrics.identity(metric, endpoint);
                 test.assertTrue(network != null, "Missing disk network");
-                long actual = QuestweftRefinedStorage.networkDisks(level, network, disk, "disk_used");
+                long actual = QuestweftRefinedStorage.networkDisks(level, network, bare, "disk_used");
                 test.assertTrue(actual == expected, "Network expected " + expected + " items, found " + actual);
-                long mounted = QuestweftRefinedStorage.networkDisks(level, network, disk, "disks");
-                long capacity = QuestweftRefinedStorage.networkDisks(level, network, disk, "disk_capacity");
-                long percent = QuestweftRefinedStorage.networkDisks(level, network, disk, "disk_percent");
+                long mounted = QuestweftRefinedStorage.networkDisks(level, network, bare, "disks");
+                long capacity = QuestweftRefinedStorage.networkDisks(level, network, bare, "disk_capacity");
+                long percent = QuestweftRefinedStorage.networkDisks(level, network, bare, "disk_percent");
                 var repo = com.refinedmods.refinedstorage.common.api.RefinedStorageApi.INSTANCE.getStorageRepository(level);
                 long single = disk.getInfo(repo, inventory(first).getItem(0)).orElseThrow().capacity();
                 System.out.println("RS mounted=" + mounted + " used=" + actual + " capacity=" + capacity + " percent=" + percent);
@@ -413,6 +458,23 @@ public class ControllerGameTest {
             mount.insert(first, 200);
             mount.insert(second, 500);
             mount.check(2, 700);
+            var sourceDrive = level.getBlockEntity(test.absolutePos(first));
+            var metricId = ResourceLocation.parse("questweft_refined_storage:network_disk_used");
+            var connected = (Network)Metrics.identity(metricId, sourceDrive);
+            var filter = diskId + "[minecraft:enchantment_glint_override=true]";
+            var rule = dev.nstut.questweft.api.EditorRules.forMetric(metricId);
+            test.assertTrue(rule.problem(filter).isEmpty() && !rule.problem(filter + "junk").isEmpty()
+                    && !rule.problem(diskId + "[unknown:bad=true]").isEmpty(), "Disk filter validation");
+            String[] selections = {diskId, filter, diskId + "[minecraft:enchantment_glint_override=false]",
+                    diskId + "[!minecraft:enchantment_glint_override]"};
+            int[] amounts = {700, 200, 0, 500};
+            for (int i = 0; i < selections.length; i++) {
+                var match = dev.nstut.questweft.api.StackFilter.parse(selections[i]);
+                test.assertTrue(match != null && QuestweftRefinedStorage.networkDisks(level, connected, match, "disk_used") == amounts[i]
+                        && QuestweftRefinedStorage.disks(sourceDrive, selections[i], "disk_used") == (i < 2 ? 200 : 0),
+                        "Disk selection " + selections[i]);
+            }
+            System.out.println("RS component matching all=700 present=200 false=0 absent=500");
             test.setBlock(bridge, Blocks.AIR);
             test.runAfterDelay(20, () -> {
                 mount.check(1, 200);
@@ -424,9 +486,19 @@ public class ControllerGameTest {
                     mount.insert(second, 100);
                     mount.check(2, 300);
                     // A copied disk stack resolves to an existing repository backing.
-                    slot.removeItem(0, 1);
+                    var distinct = slot.removeItem(0, 1);
                     slot.setItem(0, mount.inventory(first).getItem(0).copy());
+                    slot.setItem(1, mount.inventory(first).getItem(0).copy());
                     mount.check(1, 200);
+                    var secondDrive = level.getBlockEntity(test.absolutePos(second));
+                    var seen = new java.util.HashSet<Object>();
+                    test.assertTrue(QuestweftRefinedStorage.disks(secondDrive, diskId, "disks") == 1
+                            && QuestweftRefinedStorage.disks(secondDrive, diskId, "disk_used", seen) == 200
+                            && QuestweftRefinedStorage.disks(sourceDrive, diskId, "disk_used", seen) == -2, "Repeated disk backing");
+                    slot.setItem(2, distinct);
+                    linkedDrives(test, sourceDrive, secondDrive, diskId);
+                    slot.removeItem(2, 1);
+                    slot.removeItem(1, 1);
                     slot.removeItem(0, 1);
                     mount.inventory(first).removeItem(0, 1);
                     String unlimitedId = "refinedstorage:creative_storage_disk";
@@ -437,7 +509,7 @@ public class ControllerGameTest {
                     long inserted = slot.resolve(0).orElseThrow().insert(new ItemResource(Items.STONE), 4097, Action.EXECUTE, Actor.EMPTY);
                     var target = level.getBlockEntity(test.absolutePos(second));
                     var network = (Network)Metrics.identity(ResourceLocation.parse("questweft_refined_storage:online"), target);
-                    var kind = (com.refinedmods.refinedstorage.common.api.storage.StorageContainerItem)unlimited;
+                    var kind = dev.nstut.questweft.api.StackFilter.parse(unlimitedId);
                     test.assertTrue(inserted == 4097, "Unlimited disk insert");
                     for (var name : List.of("disk_used", "disk_capacity", "disk_percent")) {
                         long expected = name.equals("disk_used") ? 4097 : -1;

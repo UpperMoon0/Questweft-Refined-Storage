@@ -20,6 +20,7 @@ import com.refinedmods.refinedstorage.common.storage.diskdrive.AbstractDiskDrive
 import com.refinedmods.refinedstorage.common.support.resource.FluidResource;
 import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
 import dev.nstut.questweft.api.Metrics;
+import dev.nstut.questweft.api.StackFilter;
 import dev.nstut.questweft.api.Metrics.Failure;
 import dev.nstut.questweft.api.Processing;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -44,8 +45,8 @@ public final class QuestweftRefinedStorage {
     private void setup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             ProviderRules.register();
-            Processing.register(PREFIX + "internal_craft", "minecraft:item/redstone");
-            Processing.register(PREFIX + "completed_job", "minecraft:item/redstone");
+            Processing.registerWithoutRecipe(PREFIX + "internal_craft", "minecraft:item/redstone");
+            Processing.registerOutput(PREFIX + "completed_job", "minecraft:item/redstone", false, true);
             Processing.registerOutput(PREFIX + "completed_external_job", "minecraft:item/hopper", false, true);
             Processing.registerOutput(PREFIX + "completed_fluid_job", "minecraft:item/water_bucket", true, true);
             grid("imported_items", "hopper", n -> Traffic.read(n, true));
@@ -88,17 +89,17 @@ public final class QuestweftRefinedStorage {
                             .getPatternsByOutput(new ItemResource(i)).size()).orElse(-1L));
             for (var metric : new String[]{"disks", "disk_used", "disk_capacity", "disk_percent"})
                 Metrics.register(PREFIX + metric, "minecraft:item/iron_nugget",
-                        (target, filter) -> disks(target, filter, metric), target -> target);
+                        (Metrics.MultiProbe)(target, filter, seen) -> disks(target, filter, metric, seen), target -> target);
             for (var metric : new String[]{"disks", "disk_used", "disk_capacity", "disk_percent"}) {
                 String name = "network_" + metric;
                 Metrics.register(PREFIX + name, "minecraft:item/iron_nugget", (target, filter) -> {
                     var network = resolve(target);
                     if (network == null) return -1;
-                    var id = Identifier.tryParse(filter);
-                    if (id == null || !(BuiltInRegistries.ITEM.getOptional(id).orElse(null) instanceof StorageContainerItem disk))
+                    var requested = StackFilter.parse(filter);
+                    if (requested == null || !(requested.item() instanceof StorageContainerItem))
                         return Metrics.unavailable(Failure.FILTER);
-                    return samples.get(network, target.getLevel().getGameTime(), name + "/" + id,
-                            () -> networkDisks((ServerLevel)target.getLevel(), network, disk, metric));
+                    return samples.get(network, target.getLevel().getGameTime(), name + "/" + filter,
+                            () -> networkDisks((ServerLevel)target.getLevel(), network, requested, metric));
                 }, QuestweftRefinedStorage::resolve);
             }
         });
@@ -147,17 +148,31 @@ public final class QuestweftRefinedStorage {
 
     // A drive may contain disks with incompatible units. Require one exact disk item type.
     static long disks(BlockEntity target, String filter, String metric) {
+        return disks(target, filter, metric, new java.util.HashSet<>());
+    }
+
+    static long disks(BlockEntity target, String filter, String metric, java.util.Set<Object> seen) {
         if (!(target instanceof AbstractDiskDriveBlockEntity drive) || resolve(target) == null) return -1;
-        var id = Identifier.tryParse(filter);
-        if (id == null) return Metrics.unavailable(Failure.FILTER);
-        var item = BuiltInRegistries.ITEM.getOptional(id).filter(value -> value != net.minecraft.world.item.Items.AIR).orElse(null);
-        if (!(item instanceof StorageContainerItem disk)) return Metrics.unavailable(Failure.FILTER);
+        var requested = StackFilter.parse(filter);
+        if (requested == null || !(requested.item() instanceof StorageContainerItem disk))
+            return Metrics.unavailable(Failure.FILTER);
         var repository = RefinedStorageApi.INSTANCE.getStorageRepository(target.getLevel());
         var inventory = drive.getDiskInventory();
+        // Publish identities only after a complete valid reading. An invalid slot
+        // must not suppress another linked drive that can resolve the same disk.
+        var unique = new java.util.HashSet<Object>();
+        boolean duplicate = false;
         long count = 0, used = 0, capacity = 0;
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             var stack = inventory.getItem(slot);
-            if (!stack.is(item)) continue;
+            if (!requested.matches(stack)) continue;
+            var backing = disk.resolve(repository, stack).orElse(null);
+            if (backing == null) return -1;
+            if (seen.contains(backing)) {
+                duplicate = true;
+                continue;
+            }
+            if (!unique.add(backing)) continue;
             count++;
             if (metric.equals("disks")) continue;
             var info = disk.getInfo(repository, stack).orElse(null);
@@ -167,16 +182,20 @@ public final class QuestweftRefinedStorage {
             capacity += info.capacity();
             used += info.stored();
         }
-        return switch (metric) {
+        if (duplicate && count == 0) return -2;
+        long reading = switch (metric) {
             case "disks" -> count;
             case "disk_used" -> used;
             case "disk_capacity" -> capacity;
             default -> TickSamples.percent(used, capacity);
         };
+        if (reading >= 0) seen.addAll(unique);
+        return reading;
     }
 
     // Resolve a mounted backing once, even when several slots reference the same disk.
-    static long networkDisks(ServerLevel level, Network network, StorageContainerItem disk, String metric) {
+    static long networkDisks(ServerLevel level, Network network, StackFilter requested, String metric) {
+        if (requested == null || !(requested.item() instanceof StorageContainerItem disk)) return Metrics.unavailable(Failure.FILTER);
         var seen = new java.util.IdentityHashMap<Object, Boolean>();
         long used = 0, capacity = 0;
         for (var entry : network.getComponent(GraphNetworkComponent.class).getContainers()) {
@@ -194,7 +213,7 @@ public final class QuestweftRefinedStorage {
             var inventory = drive.getDiskInventory();
             for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
                 var stack = inventory.getItem(slot);
-                if (stack.isEmpty() || stack.getItem() != disk) continue;
+                if (!requested.matches(stack)) continue;
                 var backing = disk.resolve(repository, stack).orElse(null);
                 if (backing == null) return -1;
                 if (seen.put(backing, Boolean.TRUE) != null || metric.equals("disks")) continue;
