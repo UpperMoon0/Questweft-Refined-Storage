@@ -84,10 +84,13 @@ public final class QuestweftRefinedStorage {
             for (var metric : new String[]{"disks", "disk_used", "disk_capacity", "disk_percent"}) {
                 Metrics.register(PREFIX + "network_" + metric, "minecraft:item/amethyst_shard",
                         (target, filter) -> {
+                            // Fail outside the numeric cache so repeated reads keep the FILTER diagnostic.
+                            var selector = MediumFilter.parse(filter);
+                            if (selector == null) return Metrics.unavailable(Failure.FILTER);
                             var n = network(target);
                             if (n == null) return -1;
                             return samples.get(n, n.getLevel().getGameTime(), metric + "/" + filter,
-                                    () -> networkDisks(target, filter, metric));
+                                    () -> networkDisks(n, selector, metric));
                         }, QuestweftRefinedStorage::network);
                 Metrics.register(PREFIX + metric, "minecraft:item/amethyst_shard",
                         (target, filter) -> disks(target, filter, metric), target -> target);
@@ -130,10 +133,12 @@ public final class QuestweftRefinedStorage {
 
     static long networkDisks(BlockEntity target, String filter, String metric) {
         var selector = MediumFilter.parse(filter);
-        if (selector == null || !(selector.item() instanceof IStorageDiskProvider))
-            return Metrics.unavailable(Failure.FILTER);
+        if (selector == null) return Metrics.unavailable(Failure.FILTER);
         var n = network(target);
-        if (n == null) return -1;
+        return n == null ? -1 : networkDisks(n, selector, metric);
+    }
+
+    private static long networkDisks(INetwork n, MediumFilter selector, String metric) {
         var drives = n.getNodeGraph().all().stream().map(INetworkNodeGraphEntry::getNode)
                 .filter(node -> node.isActive() && node.getNetwork() == n)
                 .filter(DiskDriveNetworkNode.class::isInstance).map(DiskDriveNetworkNode.class::cast).toList();

@@ -7,6 +7,7 @@ import com.refinedmods.refinedstorage.item.PatternItem;
 import dev.ftb.mods.ftbquests.quest.*;
 import dev.ftb.mods.ftbquests.quest.task.TaskTypes;
 import dev.nstut.questweft.api.EditorRules;
+import dev.nstut.questweft.api.Metrics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -337,6 +338,61 @@ public class ControllerGameTest {
         });
     }
 
+    private static void verifyDiskFilters(GameTestHelper test, dev.ftb.mods.ftbquests.quest.Quest quest,
+            dev.ftb.mods.ftbquests.quest.TeamData team, net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.world.level.block.entity.BlockEntity target) {
+        long next = 62400;
+        var file = ServerQuestFile.INSTANCE;
+        for (var metric : List.of("disks", "disk_capacity", "disk_used", "disk_percent",
+                "network_disks", "network_disk_capacity", "network_disk_used", "network_disk_percent")) {
+            var type = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:" + metric));
+            for (String comparison : List.of("EXACT", "MAXIMUM")) {
+                var task = type.createTask(next++, quest);
+                var settings = new net.minecraft.nbt.CompoundTag();
+                settings.putLong("threshold", 0);
+                settings.putString("comparison", comparison);
+                settings.putString("filter", "minecraft:iron_ingot");
+                task.readData(settings);
+                task.onCreated();
+                file.refreshIDMap();
+                var probe = probe(task);
+                for (String bad : List.of("minecraft:iron_ingot", "minecraft:iron_ingot{Factory:1b}",
+                        "minecraft:air", "missing:unknown", "Bad ID", "refinedstorage:1k_storage_disk{")) {
+                    // Repeat in the same tick to include the shared network cache.
+                    for (int i = 0; i < 2; i++) {
+                        var value = Metrics.inspect(() -> probe.read(target, bad));
+                        test.assertTrue(value.value() == -1 && value.reason() == Metrics.Failure.FILTER,
+                                metric + " accepted invalid filter " + bad + " " + value);
+                    }
+                }
+                task.submitTask(team, player, ItemStack.EMPTY);
+                test.assertTrue(!team.isCompleted(task), metric + " invalid " + comparison + " zero passed");
+                task.deleteSelf();
+                var valid = type.createTask(next++, quest);
+                settings.putString("filter", "refinedstorage:4k_storage_disk");
+                valid.readData(settings);
+                valid.onCreated();
+                file.refreshIDMap();
+                valid.submitTask(team, player, ItemStack.EMPTY);
+                test.assertTrue(team.isCompleted(valid) == !metric.endsWith("percent"),
+                        metric + " valid absent medium " + comparison + " zero");
+                valid.deleteSelf();
+            }
+        }
+        file.refreshIDMap();
+        System.out.println("Questweft RS eight disk metrics invalid FILTER twice, EXACT and MAXIMUM zero rejected, valid absent counts zero");
+    }
+
+    private static Metrics.Probe probe(dev.ftb.mods.ftbquests.quest.task.Task task) {
+        try {
+            var field = task.getClass().getDeclaredField("probe");
+            field.setAccessible(true);
+            return (Metrics.Probe)field.get(task);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError(error);
+        }
+    }
+
     private static void verifyDrives(GameTestHelper test, BlockPos pos, com.refinedmods.refinedstorage.api.network.INetwork network) {
         var level = test.getLevel();
         var controller = level.getBlockEntity(test.absolutePos(pos));
@@ -384,6 +440,7 @@ public class ControllerGameTest {
         var probe = new Probe();
         probe.run();
         test.runAfterDelay(30, () -> {
+            verifyDiskFilters(test, quest, team, player, link);
             System.out.println("Questweft RS connected uptime " + team.getProgress(uptime));
             test.assertTrue(team.getProgress(uptime) > 0, "Drive did not start uptime");
             test.assertTrue(QuestweftRefinedStorage.networkDisks(controller, id, "disks") == 2

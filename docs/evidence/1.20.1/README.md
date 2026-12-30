@@ -58,3 +58,9 @@ cp docs/evidence/1.20.1/examples/weft_foundry.snbt "$chapters/"
 ```
 
 The imported chapter completed all three tasks. The test filled network storage after the first nine nuggets. Nine remained visible 20 ticks after the ninth operation and the job still had no credit. Freeing space let the buffer flush to 81 nuggets with one completed job. The disk choices included the 1k storage disk and excluded iron ingots. Two drives holding copies of a single disk UUID reported one disk with capacity 1,000. The [captured results](acceptance.txt) include the regular build hash and the server log excerpts. The test uses the native FTB chapter loader and server-side team progress. It does not test the chapter layout on a graphical client.
+
+## Invalid storage filters and zero goals
+
+All four local drive probes and all four network probes require a Refined Storage 1.12.4 `IStorageDiskProvider` item. Network selectors additionally support an SNBT subset. Validation precedes the network sample cache so every invalid read preserves its diagnostic, including repeated reads in the same tick.
+
+Reproduce with the same build and chapter import commands above. The [additional server run](filters.txt) reads each registered task probe twice in one tick for iron ingots with and without tags, air, an unknown ID, an invalid ID and malformed SNBT. Each returns unavailable with the FILTER diagnostic. In FTB Quests, an iron ingot filter earns no progress under either an exact-zero or a maximum-zero goal. A valid but absent 4k medium satisfies both goals for installed count, usage and capacity. An absent medium has no finite utilization percentage and satisfies neither percentage goal.

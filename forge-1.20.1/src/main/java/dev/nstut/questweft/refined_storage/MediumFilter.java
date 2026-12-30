@@ -8,7 +8,7 @@ import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import com.refinedmods.refinedstorage.api.storage.disk.IStorageDiskProvider;
 
 /** 1.20.1 stores per-stack components in NBT. An optional compound matches a subset. */
 record MediumFilter(Item item, CompoundTag tag) {
@@ -18,7 +18,7 @@ record MediumFilter(Item item, CompoundTag tag) {
         var id = ResourceLocation.tryParse(start < 0 ? text : text.substring(0, start));
         if (id == null) return null;
         var item = BuiltInRegistries.ITEM.get(id);
-        if (item == Items.AIR) return null;
+        if (!(item instanceof IStorageDiskProvider)) return null;
         try {
             return new MediumFilter(item, start < 0 ? null : TagParser.parseTag(text.substring(start)));
         } catch (CommandSyntaxException invalid) {
