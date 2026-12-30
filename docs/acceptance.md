@@ -6,7 +6,7 @@ Use the [pinned versions and launch instructions](upstreams.md#physical-transfer
 | --- | --- | --- | --- |
 | Forge 1.12.2 | 1.6.16 | [f3858b8](evidence/1.12.2/traffic.md) | Chest transfers, network disks and 40 invalid selector checks |
 | Forge 1.16.5 | 1.9.18 | [748b7fd](https://github.com/UpperMoon0/Questweft-Refined-Storage/commit/748b7fd) | Passed both transfer directions and a partially cancelled order followed by a retry |
-| Forge 1.20.1 | 1.12.4 | [02fa325](evidence/1.20.1/README.md) | Staged Core trial passed one scenario, including fluid orders and active task reload |
+| Forge 1.20.1 | 1.12.4 | [45f5d68](evidence/1.20.1/README.md) | Staged Core trial passed one scenario, including fluid orders and active task reload |
 | NeoForge 1.21.1 | 2.0.13 | [84e00ee](../neoforge-1.21.1/NETWORK.md) | 1 of 1 passed, including external orders and disk totals |
 | NeoForge 26.1.2 | 3.5.0 | [84e00ee](../neoforge-26.1.2/NETWORK.md) | 2 of 2 passed, including external orders and disk totals |
 
@@ -17,6 +17,8 @@ The autocrafter receives a two-stage plan directly. One cancelled order and one 
 The Forge 1.16.5 integrated client ran both storage fixtures together in a fresh flat world with software rendering. The harness called the same server tick methods as the separate client profiles. Look for `QUESTWEFT_RS_FACE_16_OK` for transfer acceptance. One operation had committed at cancellation. The retry must count one order and preserve the original operation.
 
 The Forge 1.20.1 trial used Core SHA-256 `d4a2a8951394061309cc1452a6903f1bcf8f8746772ba89249e4ba5ccf098007`. A separate clean Forge 1.20.1 consumer build passed with Core 0.0.1 from [036ede8](https://github.com/UpperMoon0/Questweft/commit/036ede8), which provides `Processing.registerFluidJobs`. The gameplay results apply to the binaries recorded in the trial.
+
+The [Forge 1.20.1 foundry](evidence/1.20.1/README.md#play-the-chapter) completed all three imported tasks on the server. When storage filled after nine nuggets, the crafter finished nine operations but the order earned no credit. Freeing space let the buffer drain to 81 nuggets and earned one order. Two drives exposing the same disk UUID reported one disk with capacity 1,000.
 
 That trial credited one fluid order only after 400 and 600 mB had returned. The controller lost 240 FE over 20 ticks and the creative controller reported zero. Two storage nodes facing one barrel counted one target. Device work ran directly against test tank capabilities. Wireless clients, simultaneous cross-mod proxies and a full process restart during this trial remain unverified.
 

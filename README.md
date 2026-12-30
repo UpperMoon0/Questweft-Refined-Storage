@@ -9,6 +9,8 @@ Give a storage network a job in the quest book. Ask teams to keep a reserve of i
 
 **0.0.1 development preview** · [Import a workshop chapter](examples/README.md) · [Core dependencies](https://github.com/UpperMoon0/Questweft/blob/feat/initial-implementation/docs/compatibility.md) · [MIT license](LICENSE)
 
+On Forge 1.20.1, [import the foundry chapter](docs/evidence/1.20.1/README.md#play-the-chapter) to try three team goals for production, item orders and fluid orders.
+
 ## Minecraft targets
 
 The main guide describes NeoForge 1.21.1. Use the matching loader build on both sides. These experimental ports have separate dependency pins and task lists. Test on a copy of your world.

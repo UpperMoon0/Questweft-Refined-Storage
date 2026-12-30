@@ -2,6 +2,8 @@
 
 ## 0.0.1 · Unreleased
 
+- Count duplicate disk UUIDs once on Forge 1.20.1. Verified the [foundry chapter](docs/evidence/1.20.1/README.md#play-the-chapter) through the FTB Quests server loader.
+
 - Count reachable wireless grid menus on each NeoForge network.
 
 - Forge 1.20.1 adds external orders, internal unit counts, network disk totals, fluid traffic and controller energy use. Check the [Core API requirement](docs/acceptance.md) before upgrading.
