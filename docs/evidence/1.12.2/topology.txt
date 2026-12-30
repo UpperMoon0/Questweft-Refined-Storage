@@ -1,0 +1,56 @@
+Control
+ebdf868db673b2a22233e5e08e7c14ad937b10e2997c4c28a4511ffdd2544f8d  mods/KDvYkUg3.jar
+623fc574f0227fec6cc9e26c3879a605f9b4499c0078ff085291901a5495a6ac  mods/ftb-library-237167.jar
+3f6a674ac0d8678fd0b127e6930199f32848fe47d1689e44c72976bfb24c7385  mods/ftb-quests-289412.jar
+cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b  mods/item-filters-309674.jar
+4e1ec81ee6307f11e32211e2a208229b5041ab6db4badc857c76ec91421953ce  mods/questweft-forge-1.12.2-0.0.1.jar
+b9bee66287c130779b6e6fc0359a1730bbc399bb3b17120a40a34e32ec9f1e99  mods/questweft_refined_storage-forge-1.12.2-0.0.1.jar
+997b43a5d55a34284423bfe0e45852515a6965c8a5c6ca14d896dbbadc553cb0  mods/trial.jar
+[04:09:49] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:read:55]: TRIAL chapter task=007b2003 {filter:"refinedstorage:storage_disk@1",duration:100,corners:"",comparison:"MINIMUM",scope:"SINGLE",grace:0,aggregation:"SUM",threshold:2L,radius:16,dimension:""}
+[04:09:49] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:160]: TRIAL topology tick=150 x=8 disks=2 capacity=8000
+[04:09:49] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:160]: TRIAL topology tick=150 x=10 disks=2 capacity=8000
+[04:09:52] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:160]: TRIAL topology tick=210 x=8 disks=1 capacity=4000
+[04:09:52] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:160]: TRIAL topology tick=210 x=10 disks=-1 capacity=-1
+[04:09:55] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:160]: TRIAL topology tick=270 x=8 disks=2 capacity=8000
+[04:09:55] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:160]: TRIAL topology tick=270 x=10 disks=2 capacity=8000
+[04:09:58] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:160]: TRIAL topology tick=330 x=8 disks=1 capacity=4000
+[04:09:58] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:160]: TRIAL topology tick=330 x=10 disks=1 capacity=4000
+[04:10:01] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:160]: TRIAL topology tick=390 x=8 disks=1 capacity=4000
+[04:10:04] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:160]: TRIAL topology tick=450 x=10 disks=1 capacity=4000
+[04:10:07] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:160]: TRIAL topology tick=510 x=8 disks=2 capacity=8000
+[04:10:08] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:160]: TRIAL topology tick=510 x=10 disks=2 capacity=8000
+[04:10:08] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:topology:218]: TRIAL retired=2
+java.lang.AssertionError: retired drive
+java.lang.AssertionError: retired drive
+
+Updated
+ebdf868db673b2a22233e5e08e7c14ad937b10e2997c4c28a4511ffdd2544f8d  mods/KDvYkUg3.jar
+623fc574f0227fec6cc9e26c3879a605f9b4499c0078ff085291901a5495a6ac  mods/ftb-library-237167.jar
+3f6a674ac0d8678fd0b127e6930199f32848fe47d1689e44c72976bfb24c7385  mods/ftb-quests-289412.jar
+cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b  mods/item-filters-309674.jar
+4e1ec81ee6307f11e32211e2a208229b5041ab6db4badc857c76ec91421953ce  mods/questweft-forge-1.12.2-0.0.1.jar
+7c2a2587daa676eaff3b6bebc5537aa7a7f7e4e0743818131793470ff1ee876d  mods/questweft_refined_storage-forge-1.12.2-0.0.1.jar
+e451fd81389d72e56763a701e03fc1840b933ca0473acd5497f12223c9d6575f  mods/trial.jar
+[04:14:47] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:read:55]: TRIAL chapter task=007b2003 {filter:"refinedstorage:storage_disk@1",duration:100,corners:"",comparison:"MINIMUM",scope:"SINGLE",grace:0,aggregation:"SUM",threshold:2L,radius:16,dimension:""}
+[04:14:47] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=150 x=8 disks=2 capacity=8000
+[04:14:47] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=150 x=10 disks=2 capacity=8000
+[04:14:47] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:133]: TRIAL filter=disks rejected=5 validAbsent=0
+[04:14:47] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:133]: TRIAL filter=disk_capacity rejected=5 validAbsent=0
+[04:14:47] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:133]: TRIAL filter=disk_used rejected=5 validAbsent=0
+[04:14:47] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:133]: TRIAL filter=disk_percent rejected=5 validAbsent=-1
+[04:14:47] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:133]: TRIAL filter=network_disks rejected=5 validAbsent=0
+[04:14:47] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:133]: TRIAL filter=network_disk_capacity rejected=5 validAbsent=0
+[04:14:47] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:133]: TRIAL filter=network_disk_used rejected=5 validAbsent=0
+[04:14:47] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:133]: TRIAL filter=network_disk_percent rejected=5 validAbsent=-1
+[04:14:50] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=210 x=8 disks=1 capacity=4000
+[04:14:50] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=210 x=10 disks=-1 capacity=-1
+[04:14:53] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=270 x=8 disks=2 capacity=8000
+[04:14:53] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=270 x=10 disks=2 capacity=8000
+[04:14:56] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=330 x=8 disks=1 capacity=4000
+[04:14:56] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=330 x=10 disks=1 capacity=4000
+[04:14:59] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=390 x=8 disks=1 capacity=4000
+[04:15:02] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=450 x=10 disks=1 capacity=4000
+[04:15:05] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=510 x=8 disks=2 capacity=8000
+[04:15:05] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=510 x=10 disks=2 capacity=8000
+[04:15:05] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:topology:223]: TRIAL retired=-1
+[04:15:05] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:topology:225]: TRIAL PASS

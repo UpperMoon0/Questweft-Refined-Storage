@@ -164,6 +164,10 @@ public final class LegacyMetrics {
     }
 
     private static INetwork network(TileEntity tile) {
+        // Retained TileNode references can resolve the replacement's live network.
+        if (tile == null || tile.isInvalid() || tile.getWorld() == null
+                || !tile.getWorld().isBlockLoaded(tile.getPos(), false)
+                || tile.getWorld().getTileEntity(tile.getPos()) != tile) return null;
         // TileController.canUpdate() always returns false in 1.6.16.
         if (tile instanceof INetwork) {
             INetwork controller = (INetwork) tile;

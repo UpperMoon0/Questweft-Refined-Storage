@@ -111,6 +111,15 @@ public final class TrafficTrial {
         check(read("network_disks", disk) == 2, "imported network objective");
         TileEntity controller = target;
         target = world.getTileEntity(ROOT.north());
+        filters(disk);
+        target = controller;
+        long count = read("network_disks", disk), capacity = read("network_disk_capacity", disk);
+        System.out.println("TRIAL disks=" + count + " capacity=" + capacity);
+        check(count == 2 && capacity == 8000 && read("network_disks", "refinedstorage:storage_disk@0") == 0,
+                "disk totals");
+    }
+
+    private static void filters(String disk) throws Exception {
         for (String prefix : new String[]{"", "network_"}) {
             for (String name : new String[]{"disks", "disk_capacity", "disk_used", "disk_percent"}) {
                 String key = prefix + name;
@@ -125,11 +134,6 @@ public final class TrafficTrial {
             }
         }
         check(read("disks", disk) == 1 && read("disk_capacity", disk) == 4000, "local totals");
-        target = controller;
-        long count = read("network_disks", disk), capacity = read("network_disk_capacity", disk);
-        System.out.println("TRIAL disks=" + count + " capacity=" + capacity);
-        check(count == 2 && capacity == 8000 && read("network_disks", "refinedstorage:storage_disk@0") == 0,
-                "disk totals");
     }
 
     private static void verify(int count, int sent, int received) throws Exception {
@@ -145,12 +149,95 @@ public final class TrafficTrial {
         check(imports == 20L * received && exports == 20L * sent, "trailing windows");
     }
 
+    private static final BlockPos RIGHT = ROOT.east(2);
+    private static TileEntity retired;
+    private static ItemStack disk;
+
+    static NetworkNodeDiskDrive drive(WorldServer world, BlockPos pos) {
+        return (NetworkNodeDiskDrive)((TileNode<?>)world.getTileEntity(pos)).getNode();
+    }
+
+    static void inspectSide(WorldServer world, BlockPos pos, int expected) throws Exception {
+        target = world.getTileEntity(pos);
+        String filter = "refinedstorage:storage_disk@1";
+        long count = read("network_disks", filter), capacity = read("network_disk_capacity", filter);
+        System.out.println("TRIAL topology tick=" + tick + " x=" + pos.getX() + " disks=" + count + " capacity=" + capacity);
+        check(count == expected && capacity == (expected < 0 ? -1 : 4000 * expected), "disk aggregate " + tick);
+    }
+
+    private static void topology(MinecraftServer server, WorldServer world) throws Exception {
+        switch (tick) {
+            case 1:
+                world.getChunk(ROOT);
+                UUID id = UUID.nameUUIDFromBytes("OfflinePlayer:WeftRS".getBytes(StandardCharsets.UTF_8));
+                builder = new FakePlayer(world, new GameProfile(id, "WeftRS"));
+                place(world, ROOT, RSBlocks.CONTROLLER, 1);
+                place(world, ROOT.west(), RSBlocks.DISK_DRIVE, 0);
+                place(world, ROOT.east(), RSBlocks.CABLE, 0);
+                place(world, RIGHT, RSBlocks.DISK_DRIVE, 0);
+                break;
+            case 100:
+                for (BlockPos pos : new BlockPos[]{ROOT.west(), RIGHT}) {
+                    ItemStack stack = new ItemStack(RSItems.STORAGE_DISK, 1, 1);
+                    RSItems.STORAGE_DISK.onUpdate(stack, world, builder, 0, false);
+                    check(drive(world, pos).getDisks().insertItem(0, stack, false).isEmpty(), "disk");
+                }
+                break;
+            case 150:
+                inspectSide(world, ROOT, 2);
+                inspectSide(world, RIGHT, 2);
+                filters("refinedstorage:storage_disk@1");
+                world.setBlockToAir(ROOT.east());
+                break;
+            case 210:
+                inspectSide(world, ROOT, 1);
+                inspectSide(world, RIGHT, -1);
+                place(world, ROOT.east(), RSBlocks.CABLE, 0);
+                break;
+            case 270:
+                inspectSide(world, ROOT, 2);
+                inspectSide(world, RIGHT, 2);
+                retired = target;
+                disk = drive(world, RIGHT).getDisks().extractItem(0, 1, false);
+                check(!disk.isEmpty(), "eject");
+                break;
+            case 330:
+                inspectSide(world, ROOT, 1);
+                inspectSide(world, RIGHT, 1);
+                world.setBlockToAir(RIGHT);
+                break;
+            case 390:
+                inspectSide(world, ROOT, 1);
+                place(world, RIGHT, RSBlocks.DISK_DRIVE, 0);
+                break;
+            case 450:
+                inspectSide(world, RIGHT, 1);
+                check(target != retired, "replacement");
+                check(drive(world, RIGHT).getDisks().insertItem(0, disk, false).isEmpty(), "insert");
+                break;
+            case 510:
+                inspectSide(world, ROOT, 2);
+                inspectSide(world, RIGHT, 2);
+                target = retired;
+                long old = read("network_disks", "refinedstorage:storage_disk@1");
+                System.out.println("TRIAL retired=" + old);
+                check(old == -1, "retired drive");
+                System.out.println("TRIAL PASS");
+                server.initiateShutdown();
+        }
+    }
+
     @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event) throws Exception {
         if (!Boolean.getBoolean("trial") || event.phase != TickEvent.Phase.END) return;
         MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
         check(server.isDedicatedServer() && !server.isServerInOnlineMode()
                 && new java.io.File("fresh-trial").exists(), "disposable only");
         WorldServer world = server.getWorld(0);
+        if (Boolean.getBoolean("topology")) {
+            tick++;
+            topology(server, world);
+            return;
+        }
         if (++tick == 1) {
             world.getChunk(ROOT);
             input = chest(world, ROOT.west(2));
