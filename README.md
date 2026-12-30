@@ -126,6 +126,8 @@ On Forge 1.20.1, network selectors accept an optional NBT subset, for example `r
 
 On NeoForge, bind a powered network endpoint and select the exact disk item, for example `refinedstorage:1k_storage_disk`. Active drives sharing a backing count that backing once. An unlimited disk reports usage but has no capacity or percentage reading. Disk item IDs cannot constrain arbitrary components.
 
+On both NeoForge ports, use `wireless_users` with an empty filter to count players with an open, reachable wireless grid on this network. The `wireless` task counts transmitters. [Server checks](neoforge-1.21.1/NETWORK.md) used controlled connectivity, without a player operating the menu.
+
 ### Forge 1.16.5 external orders and network activity
 
 | Task | What counts |

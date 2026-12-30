@@ -2,6 +2,8 @@
 
 ## 0.0.1 · Unreleased
 
+- Count reachable wireless grid menus on each NeoForge network.
+
 - Forge 1.20.1 adds external orders, internal unit counts, network disk totals, fluid traffic and controller energy use. Check the [Core API requirement](docs/acceptance.md) before upgrading.
 
 - Both NeoForge targets now count completed external item and fluid orders separately from internal work. Network disk totals count shared disk backings once.

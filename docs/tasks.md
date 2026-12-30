@@ -15,11 +15,12 @@ Each column represents one loader build. See [dependency pins and testing status
 | `network_disks`, `network_disk_capacity`, `network_disk_used`, `network_disk_percent` | Yes | Yes | Yes | Yes | Yes |
 | `imported_fluid`, `exported_fluid` | No | No | Yes | Yes | Yes |
 | `consumption` | No | Yes | No | Yes | Yes |
-| `imported_fluids`, `exported_fluids`, `processing_job`, `fluid_job`, `wireless_users` | No | Yes | No | No | No |
+| `imported_fluids`, `exported_fluids`, `processing_job`, `fluid_job` | No | Yes | No | No | No |
+| `wireless_users` | No | Yes | No | Yes | Yes |
 | `completed_external_job`, `completed_fluid_job` | No | No | No | Yes | Yes |
 | `internal_units`, `processing_order`, `fluid_jobs`, `fluid_order` | No | No | Yes | No | No |
 | `external_targets`, `consumed_energy`, `wireless_clients` | No | No | Yes | No | No |
-| Total | 27 | 33 | 36 | 32 | 32 |
+| Total | 27 | 33 | 36 | 33 | 33 |
 
 The table counts task IDs in the source. The [Forge 1.20.1 trial](evidence/1.20.1/README.md) used a staged Core with `Processing.registerFluidJobs`. Confirm that API exists in the matching Core before installing. Preview binaries can share version 0.0.1 and differ in API support.
 
