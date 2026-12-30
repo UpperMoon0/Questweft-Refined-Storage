@@ -61,4 +61,38 @@ class TrafficContractTest {
             assertTrue(redirects > 0);
         }
     }
+
+    @Test void fluidCapacityProbePrecedesExecution() throws Exception {
+        var owner = read("/com/refinedmods/refinedstorage/apiimpl/network/node/ExporterNetworkNode");
+        var actions = new java.util.ArrayList<String>();
+        String action = null;
+        for (var method : owner.methods) {
+            if (!method.name.equals("update")) continue;
+            for (var instruction : method.instructions) {
+                if (instruction instanceof FieldInsnNode field && field.owner.endsWith("IFluidHandler$FluidAction"))
+                    action = field.name;
+                if (instruction instanceof MethodInsnNode call && call.name.equals("fill")) {
+                    actions.add(action);
+                    action = null;
+                }
+            }
+        }
+        assertEquals(List.of("SIMULATE", "EXECUTE"), actions);
+    }
+
+    @Test void networkDebitUsesTheMeasuredStorageAndNoSimulation() throws Exception {
+        var owner = read("/com/refinedmods/refinedstorage/apiimpl/network/Network");
+        int calls = 0;
+        for (var method : owner.methods) {
+            if (!method.name.equals("update")) continue;
+            for (var instruction : method.instructions) {
+                if (instruction instanceof MethodInsnNode call && call.name.equals("extractEnergyBypassCanExtract")) {
+                    assertEquals("(IZ)V", call.desc);
+                    assertEquals(Opcodes.ICONST_0, call.getPrevious().getOpcode());
+                    calls++;
+                }
+            }
+        }
+        assertEquals(1, calls);
+    }
 }

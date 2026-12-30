@@ -26,7 +26,7 @@ public class ControllerGameTest {
     @GameTestGenerator
     public static List<TestFunction> tests() {
         return List.of(new TestFunction("controller", "orders", "questweft_refined_storage:empty",
-                540, 0, true, ControllerGameTest::monitorController));
+                1250, 0, true, ControllerGameTest::monitorController));
     }
 
     // Test-only equivalent of a player linking the autocrafter without a connected client.
@@ -58,16 +58,31 @@ public class ControllerGameTest {
         test.assertTrue(rule.problem("refinedstorage:1k_storage_disk@up").equals("questweft.editor.unsided"), "Side accepted");
         var level = test.getLevel();
         var pos = new BlockPos(1, 1, 1);
+        var fluidBlock = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("refinedstorage:64k_fluid_storage_block")).orElseThrow();
+        test.setBlock(pos.below(), fluidBlock);
+        fluidBlock.setPlacedBy(level, test.absolutePos(pos.below()), fluidBlock.defaultBlockState(), null, new ItemStack(fluidBlock));
         var storage = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("refinedstorage:1k_storage_block")).orElseThrow();
         test.setBlock(pos.west(), storage);
         storage.setPlacedBy(level, test.absolutePos(pos.west()), storage.defaultBlockState(), null, new ItemStack(storage));
         test.setBlock(pos, BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("refinedstorage:creative_controller")).orElseThrow());
-        test.setBlock(pos.east(), BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("refinedstorage:crafter")).orElseThrow());
+        test.setBlock(pos.east(), BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("refinedstorage:crafter")).orElseThrow()
+                .defaultBlockState().setValue(com.refinedmods.refinedstorage.block.BlockDirection.ANY.getProperty(), net.minecraft.core.Direction.UP));
+        test.setBlock(pos.east().above(), Blocks.BARREL);
+        var receiver = (net.minecraft.world.Container) level.getBlockEntity(test.absolutePos(pos.east().above()));
         var machine = (CrafterBlockEntity)level.getBlockEntity(test.absolutePos(pos.east()));
         test.assertTrue(machine != null, "Missing crafter");
         var node = machine.getNode();
         node.getPatternInventory().setStackInSlot(0, pattern(Items.IRON_BLOCK));
         node.getPatternInventory().setStackInSlot(1, pattern(Items.IRON_INGOT));
+        var water = new net.minecraftforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000);
+        var external = pattern(Items.GOLD_INGOT);
+        PatternItem.setProcessing(external, true);
+        PatternItem.setOutputSlot(external, 0, new ItemStack(Items.EMERALD));
+        node.getPatternInventory().setStackInSlot(2, external);
+        var fluid = pattern(Items.DIAMOND);
+        PatternItem.setProcessing(fluid, true);
+        PatternItem.setFluidOutputSlot(fluid, 0, water.copy());
+        node.getPatternInventory().setStackInSlot(3, fluid);
         var file = ServerQuestFile.INSTANCE;
         var chapter = new Chapter(62002, file, file.getDefaultChapterGroup());
         chapter.onCreated();
@@ -80,6 +95,7 @@ public class ControllerGameTest {
         var job = type.createTask(62004, quest);
         var intermediate = type.createTask(62005, quest);
         var work = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:internal_craft")).createTask(62006, quest);
+        var units = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:internal_units")).createTask(62007, quest);
         var config = new net.minecraft.nbt.CompoundTag();
         config.putLong("count", 20);
         config.putString("output", "minecraft:iron_nugget");
@@ -87,15 +103,50 @@ public class ControllerGameTest {
         job.onCreated();
         work.readData(config);
         work.onCreated();
+        config.putLong("count", 200);
+        units.readData(config);
+        units.onCreated();
         config.putString("output", "minecraft:iron_ingot");
         intermediate.readData(config);
         intermediate.onCreated();
 
+        var processing = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:processing_order")).createTask(62008, quest);
+        var fluidOrder = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:fluid_order")).createTask(62009, quest);
+        var wrong = type.createTask(62010, quest);
+        config.putString("output", "minecraft:emerald");
+        wrong.readData(config);
+        wrong.onCreated();
+        config.putString("recipe", PatternKey.of(external).toString());
+        processing.readData(config);
+        processing.onCreated();
+        config.putLong("count", 3000);
+        config.putString("output", "minecraft:water");
+        config.putString("recipe", PatternKey.of(fluid).toString());
+        fluidOrder.readData(config);
+        fluidOrder.onCreated();
+        var fluidJobs = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:fluid_jobs")).createTask(62014, quest);
+        fluidJobs.readData(config);
+        fluidJobs.onCreated();
+        var gateQuest = new Quest(62015, chapter);
+        gateQuest.onCreated();
+        var followQuest = new Quest(62016, chapter);
+        followQuest.onCreated();
+        followQuest.addDependency(gateQuest);
+        var gate = work.getType().createTask(62017, gateQuest);
+        var follow = units.getType().createTask(62018, followQuest);
+        var terms = new net.minecraft.nbt.CompoundTag();
+        terms.putString("output", "minecraft:iron_nugget");
+        terms.putLong("count", 1);
+        gate.readData(terms);
+        gate.onCreated();
+        terms.putLong("count", 200);
+        follow.readData(terms);
+        follow.onCreated();
         file.refreshIDMap();
         test.runAfterDelay(60, () -> {
             var network = node.getNetwork();
             test.assertTrue(node.isActive() && network != null, "Offline crafter");
-            test.assertTrue(node.getPatterns().size() == 2, "Missing patterns");
+            test.assertTrue(node.getPatterns().size() == 4, "Missing patterns");
             var nuggets = new ItemStack(Items.IRON_NUGGET);
             test.assertTrue(network.insertItem(nuggets, 1, Action.PERFORM).isEmpty(), "Deposit rejected");
             test.assertTrue(network.extractItem(nuggets, 1, Action.PERFORM).getCount() == 1, "Withdrawal failed");
@@ -113,6 +164,8 @@ public class ControllerGameTest {
                 void poll() {
                     if (!saved && team.getProgress(work) > 0) {
                         test.assertTrue(team.getProgress(work) < 9 && team.getProgress(job) == 0, "No partial stage");
+                        test.assertTrue(team.getProgress(gate) == 1 && team.getProgress(follow) == 0 && team.getProgress(units) == 9,
+                                "A single commit unlocked and credited its own output");
                         manager.readFromNbt(manager.writeToNbt(new net.minecraft.nbt.CompoundTag()));
                         saved = true;
                     } else if (saved && manager.getTask(request.getId()) != request) {
@@ -134,16 +187,227 @@ public class ControllerGameTest {
                 test.assertTrue(team.getProgress(intermediate) == 0, "Intermediate pattern counted as order");
                 test.assertTrue(team.getProgress(work) == 9, "Expected nine final operations");
                 test.assertTrue(other.getProgress(job) == 0 && other.getProgress(work) == 0, "Wrong team credited");
-                job.deleteSelf();
-                intermediate.deleteSelf();
-                work.deleteSelf();
-                quest.deleteSelf();
-                chapter.deleteSelf();
-                bind(level.getServer(), team.getTeamId(), null);
-                verifyFaces(test, pos, network, () -> {
-                    test.setBlock(pos.west(), Blocks.AIR);
-                    test.setBlock(pos.east(), Blocks.AIR);
-                    test.setBlock(pos, Blocks.AIR);
+                test.assertTrue(team.getProgress(units) == 81 && other.getProgress(units) == 0, "Wrong quantity credit");
+                test.assertTrue(team.getProgress(follow) == 72, "Expected output from the next eight commits");
+                System.out.println("Questweft RS craft gate dependent units 0 then 72, open units 9 then 81");
+                follow.deleteSelf();
+                gate.deleteSelf();
+                followQuest.deleteSelf();
+                gateQuest.deleteSelf();
+                System.out.println("Questweft RS NBT restore 9 operations 81 units one job other team zero");
+                test.assertTrue(network.extractItem(nuggets, 81, Action.PERFORM).getCount() == 81, "First output missing");
+                test.assertTrue(network.insertItem(new ItemStack(Items.IRON_BLOCK), 1, Action.PERFORM).isEmpty(), "Second iron");
+                var partial = manager.request(machine, nuggets, 81);
+                test.assertTrue(partial != null, "Partial job missing");
+                class Orders {
+                    final ItemStack emerald = new ItemStack(Items.EMERALD);
+                    long workDone;
+
+                    void poll() {
+                        workDone = team.getProgress(work);
+                        if (workDone == 9) { test.runAfterDelay(1, this::poll); return; }
+                        manager.cancel(partial.getId());
+                        test.runAfterDelay(15, this::externalRequest);
+                    }
+
+                    void externalRequest() {
+                        test.assertTrue(workDone > 9 && workDone < 18 && team.getProgress(job) == 1
+                                && team.getProgress(work) == workDone && team.getProgress(units) == workDone * 9,
+                                "Cancellation rolled back or completed");
+                        System.out.println("Questweft RS partial cancel retained " + (workDone - 9) + " operations and zero additional orders");
+                        network.insertItem(new ItemStack(Items.GOLD_INGOT), 1, Action.PERFORM);
+                        test.assertTrue(manager.request(machine, emerald, 1) != null, "No processing request");
+                        test.runAfterDelay(60, this::supplyItem);
+                    }
+
+                    void supplyItem() {
+                        test.assertTrue(receiver.getItem(0).is(Items.GOLD_INGOT) && team.getProgress(processing) == 0,
+                                "Missing dispatch or premature credit");
+                        network.insertItemTracked(emerald, 1);
+                        test.runAfterDelay(25, this::fluidRequest);
+                    }
+
+                    void fluidRequest() {
+                        test.assertTrue(team.getProgress(processing) == 1 && team.getProgress(wrong) == 0,
+                                "External order not distinct");
+                        network.insertItemTracked(emerald, 1);
+                        network.insertItem(new ItemStack(Items.DIAMOND), 1, Action.PERFORM);
+                        test.assertTrue(manager.request(machine, water, 1000) != null, "Fluid request");
+                        test.runAfterDelay(60, this::supplyFluid);
+                    }
+
+                    void supplyFluid() {
+                        test.assertTrue(receiver.getItem(1).is(Items.DIAMOND), "No fluid input dispatch");
+                        network.insertFluidTracked(water.copy(), 400);
+                        test.runAfterDelay(5, () -> {
+                            test.assertTrue(team.getProgress(fluidOrder) == 0 && team.getProgress(fluidJobs) == 0, "Partial fluid completion");
+                            network.insertFluidTracked(water.copy(), 600);
+                            test.runAfterDelay(35, this::finish);
+                        });
+                    }
+
+                    void finish() {
+                        test.assertTrue(team.getProgress(fluidOrder) == 1000 && team.getProgress(fluidJobs) == 1
+                                && other.getProgress(fluidJobs) == 0 && team.getProgress(processing) == 1
+                                && team.getProgress(wrong) == 0 && other.getProgress(fluidOrder) == 0
+                                && other.getProgress(processing) == 0, "Wrong processing credit");
+                        network.extractFluid(water, 1000, Action.PERFORM);
+                        System.out.println("Questweft RS manual external fulfillment one item and 400+600 mB patterns "
+                                + PatternKey.of(external) + " " + PatternKey.of(fluid));
+                        System.out.println("Questweft RS one finished fluid job 1000 mB no early or other team credit");
+                        // Interrupt a fresh order after its input has left the still-linked crafter.
+                        receiver.clearContent();
+                        network.extractItem(emerald, 64, Action.PERFORM);
+                        network.insertItem(new ItemStack(Items.GOLD_INGOT), 1, Action.PERFORM);
+                        var interrupted = manager.request(machine, emerald, 1);
+                        test.assertTrue(interrupted != null, "Replacement request");
+                        test.runAfterDelay(60, () -> {
+                            test.assertTrue(receiver.getItem(0).is(Items.GOLD_INGOT), "No input before replacement");
+                            var state = machine.getBlockState();
+                            test.setBlock(pos.east(), Blocks.AIR);
+                            test.setBlock(pos.east(), state);
+                            network.getNodeGraph().invalidate(Action.PERFORM, level, network.getPosition());
+                            test.runAfterDelay(30, () -> {
+                                var replacement = (CrafterBlockEntity)level.getBlockEntity(test.absolutePos(pos.east()));
+                                test.assertTrue(replacement != machine && replacement.getNode() != node, "Same crafter");
+                                network.insertItemTracked(emerald, 1);
+                                test.runAfterDelay(35, () -> {
+                                    test.assertTrue(team.getProgress(processing) == 1 && team.getProgress(wrong) == 0,
+                                            "Replacement inherited the interrupted order");
+                                    if (manager.getTask(interrupted.getId()) != null) manager.cancel(interrupted.getId());
+                                    System.out.println("Questweft RS replacement after external dispatch did not inherit order credit");
+                                    cleanup();
+                                });
+                            });
+                        });
+                    }
+
+                    void cleanup() {
+                        wrong.deleteSelf();
+                        processing.deleteSelf();
+                        fluidJobs.deleteSelf();
+                        fluidOrder.deleteSelf();
+                        units.deleteSelf();
+                        job.deleteSelf();
+                        intermediate.deleteSelf();
+                        work.deleteSelf();
+                        quest.deleteSelf();
+                        chapter.deleteSelf();
+                        bind(level.getServer(), team.getTeamId(), null);
+                        verifyFaces(test, pos, network, () -> verifyDrives(test, pos, network));
+                    }
+                }
+                new Orders().poll();
+            });
+        });
+    }
+
+    private static void verifyDrives(GameTestHelper test, BlockPos pos, com.refinedmods.refinedstorage.api.network.INetwork network) {
+        var level = test.getLevel();
+        var controller = level.getBlockEntity(test.absolutePos(pos));
+        var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("refinedstorage:disk_drive")).orElseThrow();
+        var id = "refinedstorage:1k_storage_disk";
+        var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(id)).orElseThrow();
+        var player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(level);
+        for (var position : List.of(pos.above(), pos.above(2))) {
+            test.setBlock(position, block);
+            var entity = (com.refinedmods.refinedstorage.blockentity.DiskDriveBlockEntity)level.getBlockEntity(test.absolutePos(position));
+            var disk = new ItemStack(item);
+            item.inventoryTick(disk, level, player, 0, false);
+            disk.getOrCreateTag().putBoolean("Factory", position.equals(pos.above()));
+            test.assertTrue(entity.getNode().getDisks().insertItem(0, disk, false).isEmpty(), "Disk rejected");
+        }
+        Runnable scan = () -> network.getNodeGraph().invalidate(Action.PERFORM, network.getLevel(), network.getPosition());
+        var file = ServerQuestFile.INSTANCE;
+        var chapter = new Chapter(62011, file, file.getDefaultChapterGroup());
+        chapter.onCreated();
+        var quest = new Quest(62012, chapter);
+        quest.onCreated();
+        var uptime = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:online")).createTask(62013, quest);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putLong("threshold", 1);
+        tag.putInt("duration", 200);
+        uptime.readData(tag);
+        uptime.onCreated();
+        file.refreshIDMap();
+        var team = file.getOrCreateTeamData(UUID.randomUUID());
+        var link = level.getBlockEntity(test.absolutePos(pos.above(2)));
+        test.assertTrue(bind(level.getServer(), team.getTeamId(), link), "Drive binding");
+        scan.run();
+        class Probe implements Runnable {
+            boolean done;
+
+            @Override public void run() {
+                if (done) return;
+                uptime.submitTask(team, player, ItemStack.EMPTY);
+                // GameTest removes the just-run Runnable from its schedule after the call.
+                test.runAfterDelay(1, this::run);
+            }
+        }
+        var probe = new Probe();
+        probe.run();
+        test.runAfterDelay(30, () -> {
+            System.out.println("Questweft RS connected uptime " + team.getProgress(uptime));
+            test.assertTrue(team.getProgress(uptime) > 0, "Drive did not start uptime");
+            test.assertTrue(QuestweftRefinedStorage.networkDisks(controller, id, "disks") == 2
+                    && QuestweftRefinedStorage.networkDisks(controller, id + "{Factory:1b}", "disks") == 1
+                    && QuestweftRefinedStorage.networkDisks(controller, id + "{", "disks") == -1
+                    && QuestweftRefinedStorage.networkDisks(controller, id, "disk_capacity") == 2000, "Aggregate and tagged disks");
+            test.setBlock(pos.above(), Blocks.AIR);
+            scan.run();
+            test.runAfterDelay(30, () -> {
+                System.out.println("Questweft RS split uptime " + team.getProgress(uptime)
+                        + " disks " + QuestweftRefinedStorage.networkDisks(controller, id, "disks"));
+                test.assertTrue(team.getProgress(uptime) == 0, "Drive uptime continued during split");
+                test.assertTrue(QuestweftRefinedStorage.networkDisks(controller, id, "disks") == 0, "Split retained disks");
+                test.setBlock(pos.above(), block);
+                scan.run();
+                test.runAfterDelay(30, () -> {
+                    test.assertTrue(QuestweftRefinedStorage.networkDisks(controller, id, "disks") == 1, "Rejoin lost drive");
+                    System.out.println("Questweft RS reconnected uptime " + team.getProgress(uptime));
+                    test.assertTrue(team.getProgress(uptime) > 0 && team.getProgress(uptime) <= 30, "Drive uptime failed to restart");
+                    probe.done = true;
+                    uptime.deleteSelf();
+                    quest.deleteSelf();
+                    chapter.deleteSelf();
+                    bind(level.getServer(), team.getTeamId(), null);
+                    System.out.println("Questweft RS linked uptime reset on split and restarted after reconnect");
+                    System.out.println("Questweft RS network disks 2 tagged 1 split 0 replaced bridge rejoined 1");
+                    for (var p : List.of(pos.above(2), pos.above(), pos.east().above(), pos.west(), pos.east(), pos.below(), pos))
+                        test.setBlock(p, Blocks.AIR);
+                    test.assertTrue(Traffic.energy(network) == 0, "Creative controller credited energy");
+                    verifyEnergy(test, pos.south(4));
+                });
+            });
+        });
+    }
+
+    private static void verifyEnergy(GameTestHelper test, BlockPos pos) {
+        var level = test.getLevel();
+        var barrel = pos.north().west();
+        test.setBlock(barrel, Blocks.BARREL);
+        var face = com.refinedmods.refinedstorage.block.BlockDirection.ANY.getProperty();
+        var proxy = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("refinedstorage:external_storage")).orElseThrow();
+        test.setBlock(pos.north(), proxy.defaultBlockState().setValue(face, net.minecraft.core.Direction.WEST));
+        test.setBlock(pos.west(), proxy.defaultBlockState().setValue(face, net.minecraft.core.Direction.NORTH));
+        test.setBlock(pos, BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("refinedstorage:controller")).orElseThrow());
+        test.runAfterDelay(15, () -> {
+            var n = com.refinedmods.refinedstorage.apiimpl.API.instance().getNetworkManager(level).getNetwork(test.absolutePos(pos));
+            test.assertTrue(n != null, "Unregistered standard controller");
+            for (int i = 0; i < 32; i++) n.getEnergyStorage().receiveEnergy(32000, false);
+            n.getNodeGraph().invalidate(Action.PERFORM, level, test.absolutePos(pos));
+            test.runAfterDelay(60, () -> {
+                long active = n.getNodeGraph().all().stream().map(e -> e.getNode())
+                        .filter(node -> node.isActive() && node instanceof com.refinedmods.refinedstorage.apiimpl.network.node.ExternalStorageNetworkNode)
+                        .count();
+                test.assertTrue(active == 2 && QuestweftRefinedStorage.externalTargets(n) == 1, "External target counted twice");
+                int before = n.getEnergyStorage().getEnergyStored();
+                test.runAfterDelay(20, () -> {
+                    long spent = before - n.getEnergyStorage().getEnergyStored();
+                    test.assertTrue(spent > 0 && Traffic.energy(n) == spent, "Consumption differs from balance change");
+                    test.setBlock(barrel, Blocks.AIR);
+                    test.assertTrue(QuestweftRefinedStorage.externalTargets(n) == 0, "External target survived removal");
+                    System.out.println("Questweft RS controller debit " + spent + " FE in 20 ticks, two proxies one barrel then zero");
                     test.succeed();
                     com.mojang.logging.LogUtils.getLogger().info("Questweft Refined Storage controller acceptance passed");
                 });
@@ -200,7 +464,30 @@ public class ControllerGameTest {
             receive.run();
             send.run();
             test.assertTrue(stock.getAsInt() == 0 && sink.getItem(0).getCount() == 1, "Circulation duplicated items");
+            importer.setType(com.refinedmods.refinedstorage.blockentity.config.IType.FLUIDS);
+            exporter.setType(com.refinedmods.refinedstorage.blockentity.config.IType.FLUIDS);
+            var from = TestTanks.of(source);
+            var to = TestTanks.of(sink);
+            var water = new net.minecraftforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000);
+            exporter.getFluidFilters().setFluid(0, water.copy());
+            from.setFluid(water.copy());
+            to.setFluid(water.copy());
+            for (int i = 0; i < 8; i++) receive.run();
+            send.run();
+            test.assertTrue(from.isEmpty() && network.extractFluid(water, 1000, Action.SIMULATE).getAmount() == 1000,
+                    "Missing fluid intake or full endpoint lost fluid");
+            to.getFluid().setAmount(750);
+            send.run();
+            send.run();
+            test.assertTrue(to.getFluidAmount() == 1000 && network.extractFluid(water, 1000, Action.SIMULATE).getAmount() == 750,
+                    "Partial fluid acceptance");
+            to.setFluid(net.minecraftforge.fluids.FluidStack.EMPTY);
+            for (int i = 0; i < 8; i++) send.run();
+            test.assertTrue(to.getFluidAmount() == 750, "Fluid retry");
             test.runAfterDelay(2, () -> {
+                test.assertTrue(Traffic.read(network, true, true) == 1000 && Traffic.read(network, false, true) == 1000,
+                        "Fluid counts wrong");
+                System.out.println("Questweft RS fluid barrel full partial retry 1000 mB each direction and 3 items each");
                 test.assertTrue(Traffic.read(network, true) == 3 && Traffic.read(network, false) == 3, "Gross face counts");
                 test.setBlock(in, Blocks.AIR);
                 test.setBlock(out, Blocks.AIR);

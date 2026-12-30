@@ -38,8 +38,9 @@ abstract class InternalCraft {
                 .getNetworkNodeManager(level).getNode(pos) != source) return;
         for (var input : consumed) {
             if (!input.isEmpty()) {
-                Processing.record(machine, "questweft_refined_storage:internal_craft",
-                        new Object(), null, input, output);
+                Object token = new Object();
+                Processing.record(machine, "questweft_refined_storage:internal_craft", token, null, input, output);
+                Processing.recordUnits(machine, "questweft_refined_storage:internal_units", token, null, input, output);
                 return;
             }
         }

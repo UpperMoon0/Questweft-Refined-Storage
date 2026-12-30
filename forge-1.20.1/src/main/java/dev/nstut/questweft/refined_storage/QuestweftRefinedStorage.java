@@ -8,6 +8,7 @@ import com.refinedmods.refinedstorage.apiimpl.network.node.diskdrive.DiskDriveNe
 import com.refinedmods.refinedstorage.blockentity.ControllerBlockEntity;
 import com.refinedmods.refinedstorage.blockentity.NetworkNodeBlockEntity;
 import dev.nstut.questweft.api.Metrics;
+import dev.nstut.questweft.api.Processing;
 import dev.nstut.questweft.api.Metrics.Failure;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -33,8 +34,18 @@ public final class QuestweftRefinedStorage {
     private void setup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             ProviderRules.register();
-            dev.nstut.questweft.api.Processing.register(PREFIX + "internal_craft", "minecraft:item/quartz");
-            dev.nstut.questweft.api.Processing.register(PREFIX + "completed_job", "minecraft:item/quartz");
+            Processing.register(PREFIX + "internal_craft", "minecraft:item/quartz");
+            Processing.register(PREFIX + "completed_job", "minecraft:item/quartz");
+            Processing.registerUnits(PREFIX + "internal_units", "minecraft:item/quartz");
+            Processing.register(PREFIX + "processing_order", "minecraft:item/comparator");
+            Processing.registerFluidJobs(PREFIX + "fluid_jobs", "minecraft:item/water_bucket");
+            Processing.registerFluid(PREFIX + "fluid_order", "minecraft:item/water_bucket");
+            grid("imported_fluid", "water_bucket", n -> Traffic.read(n, true, true));
+            grid("exported_fluid", "water_bucket", n -> Traffic.read(n, false, true));
+            grid("consumed_energy", "redstone", Traffic::energy);
+            grid("wireless_clients", "ender_pearl", n -> n.getLevel().getServer().getPlayerList().getPlayers()
+                    .stream().filter(player -> n.getNetworkItemManager().getItem(player) != null).count());
+            grid("external_targets", "chest", QuestweftRefinedStorage::externalTargets);
             grid("imported_items", "hopper", n -> Traffic.read(n, true));
             grid("exported_items", "hopper", n -> Traffic.read(n, false));
             grid("online", "redstone", n -> 1);
@@ -71,6 +82,13 @@ public final class QuestweftRefinedStorage {
                     .map(i -> n.getCraftingManager().getPatterns().stream()
                             .filter(p -> p.getOutputs().stream().anyMatch(s -> s.is(i))).count()).orElse(-1L));
             for (var metric : new String[]{"disks", "disk_used", "disk_capacity", "disk_percent"}) {
+                Metrics.register(PREFIX + "network_" + metric, "minecraft:item/amethyst_shard",
+                        (target, filter) -> {
+                            var n = network(target);
+                            if (n == null) return -1;
+                            return samples.get(n, n.getLevel().getGameTime(), metric + "/" + filter,
+                                    () -> networkDisks(target, filter, metric));
+                        }, QuestweftRefinedStorage::network);
                 Metrics.register(PREFIX + metric, "minecraft:item/amethyst_shard",
                         (target, filter) -> disks(target, filter, metric), target -> target);
             }
@@ -107,17 +125,40 @@ public final class QuestweftRefinedStorage {
         if (network(target) == null) return -1;
         var node = API.instance().getNetworkNodeManager((ServerLevel) target.getLevel()).getNode(target.getBlockPos());
         if (!(node instanceof DiskDriveNetworkNode drive)) return -1;
+        return totals(java.util.List.of(drive), metric, stack -> stack.is(BuiltInRegistries.ITEM.get(id)));
+    }
+
+    static long networkDisks(BlockEntity target, String filter, String metric) {
+        var selector = MediumFilter.parse(filter);
+        if (selector == null || !(selector.item() instanceof IStorageDiskProvider))
+            return Metrics.unavailable(Failure.FILTER);
+        var n = network(target);
+        if (n == null) return -1;
+        var drives = n.getNodeGraph().all().stream().map(INetworkNodeGraphEntry::getNode)
+                .filter(node -> node.isActive() && node.getNetwork() == n)
+                .filter(DiskDriveNetworkNode.class::isInstance).map(DiskDriveNetworkNode.class::cast).toList();
+        return totals(drives, metric, selector::matches);
+    }
+
+    private static long totals(Iterable<DiskDriveNetworkNode> drives, String metric,
+                               java.util.function.Predicate<ItemStack> filter) {
         long count = 0, used = 0, capacity = 0;
-        for (int i = 0; i < drive.getDisks().getSlots(); i++) {
-            var stack = drive.getDisks().getStackInSlot(i);
-            if (stack.isEmpty() || !stack.is(BuiltInRegistries.ITEM.get(id))) continue;
-            var disk = drive.getItemDisks()[i];
-            if (disk == null) disk = drive.getFluidDisks()[i];
-            if (disk == null) return -1;
-            count++;
-            used += disk.getStored();
-            if (disk.getCapacity() < 0 && !metric.equals("disks") && !metric.equals("disk_used")) return -1;
-            capacity += disk.getCapacity();
+        var seen = new java.util.HashSet<java.util.UUID>();
+        for (var drive : drives) {
+            for (int i = 0; i < drive.getDisks().getSlots(); i++) {
+                var stack = drive.getDisks().getStackInSlot(i);
+                if (stack.isEmpty() || !filter.test(stack)) continue;
+                var uuid = ((IStorageDiskProvider)stack.getItem()).getId(stack);
+                if (uuid == null) return -1;
+                if (!seen.add(uuid)) continue;
+                var disk = drive.getItemDisks()[i];
+                if (disk == null) disk = drive.getFluidDisks()[i];
+                if (disk == null) return -1;
+                count++;
+                used += disk.getStored();
+                if (disk.getCapacity() < 0 && !metric.equals("disks") && !metric.equals("disk_used")) return -1;
+                capacity += disk.getCapacity();
+            }
         }
         return switch (metric) {
             case "disks" -> count;
@@ -125,6 +166,20 @@ public final class QuestweftRefinedStorage {
             case "disk_capacity" -> capacity;
             default -> TickSamples.percent(used, capacity);
         };
+    }
+
+    // Count loaded target block positions, not inventory contents or capability wrappers.
+    static long externalTargets(INetwork network) {
+        var targets = new java.util.HashSet<net.minecraft.core.GlobalPos>();
+        for (var entry : network.getNodeGraph().all()) {
+            if (!(entry.getNode() instanceof com.refinedmods.refinedstorage.apiimpl.network.node.ExternalStorageNetworkNode node)
+                    || !node.isActive() || node.getNetwork() != network || !(node.getLevel() instanceof ServerLevel level)) continue;
+            var pos = node.getPos().relative(node.getDirection());
+            var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+            if (chunk != null && chunk.getBlockEntity(pos) != null)
+                targets.add(net.minecraft.core.GlobalPos.of(level.dimension(), pos));
+        }
+        return targets.size();
     }
 
     private interface Read { long read(INetwork network, ResourceLocation id); }

@@ -30,8 +30,7 @@ abstract class OrderCompletion {
         questweft$closed = true;
         CraftingTask task = (CraftingTask)(Object)this;
         ItemStack output = task.getRequested().getItem();
-        if (output == null || output.isEmpty() || task.getQuantity() <= 0 || task.getPattern() == null
-                || task.getPattern().isProcessing()) return;
+        if (task.getQuantity() <= 0 || task.getPattern() == null || !task.getPattern().isValid()) return;
         ICraftingPatternContainer container = task.getPattern().getContainer();
         if (!(container instanceof INetworkNode source) || source.getNetwork() != network
                 || !(source.getLevel() instanceof ServerLevel level)) return;
@@ -42,6 +41,17 @@ abstract class OrderCompletion {
         if (machine == null || com.refinedmods.refinedstorage.apiimpl.API.instance()
                 .getNetworkNodeManager(level).getNode(pos) != source) return;
         if (!source.isActive()) return;
-        Processing.record(machine, "questweft_refined_storage:completed_job", task, null, ItemStack.EMPTY, output);
+        var pattern = dev.nstut.questweft.refined_storage.PatternKey.of(task.getPattern().getStack());
+        if (output != null && !output.isEmpty()) {
+            String metric = task.getPattern().isProcessing() ? "processing_order" : "completed_job";
+            Processing.record(machine, "questweft_refined_storage:" + metric, task, pattern, ItemStack.EMPTY, output);
+        } else {
+            var fluid = task.getRequested().getFluid();
+            if (fluid == null || fluid.isEmpty()) return;
+            var key = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid.getFluid());
+            Processing.recordFluid(machine, "questweft_refined_storage:fluid_jobs", task, pattern, key.toString(), 1L);
+            Processing.recordFluid(machine, "questweft_refined_storage:fluid_order", task, pattern,
+                    key.toString(), task.getQuantity());
+        }
     }
 }

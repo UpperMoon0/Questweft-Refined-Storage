@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "InternalCraft",
+    "EnergyDebit",
     "ImportTraffic",
     "ExportTraffic",
     "OrderCompletion"
