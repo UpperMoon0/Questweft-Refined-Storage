@@ -36,7 +36,7 @@ On Forge 1.20.1 the crafting manager reloads the active order through upstream N
 
 ## Remaining acceptance scope
 
-The 1.12.2 transfer hooks have binary contract coverage. Physical endpoint acceptance on that release is outstanding. In-session task restoration does not cover a process restart. Additional pack tests must cover chunk unload during active work, proxy exposure of one backing inventory across mods, uptime after topology changes and independent player synchronization.
+The 1.12.2 transfer hooks have binary contract coverage. The [dedicated server](evidence/1.12.2/traffic.md) also exercised real devices facing vanilla chests. In-session task restoration does not cover a process restart. Additional pack tests must cover chunk unload during active work, proxy exposure of one backing inventory across mods, uptime after topology changes and independent player synchronization.
 
 ## Network identity across versions
 

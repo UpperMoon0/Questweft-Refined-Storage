@@ -16,4 +16,29 @@ if (projectDir.name.startsWith('forge-')) {
     tasks.withType(org.gradle.api.publish.maven.tasks.AbstractPublishToMaven).configureEach {
         dependsOn 'reobfJar'
     }
+
+    // ForgeGradle replaces Gradle's deterministic ZIP with a new SRG archive.
+    // Keep its entry bytes (including nested jars), dropping tool timestamps.
+    def runtimeJar = tasks.named('jar').flatMap { it.archiveFile }
+    tasks.matching { it.name == 'reobfJar' }.configureEach {
+        doLast {
+            def binary = runtimeJar.get().asFile
+            def normalized = new File(binary.parentFile, binary.name + '.normalized')
+            def epoch = new GregorianCalendar(1980, Calendar.FEBRUARY, 1).timeInMillis
+            new java.util.zip.ZipFile(binary).withCloseable { source ->
+                new java.util.zip.ZipOutputStream(normalized.newOutputStream()).withCloseable { out ->
+                    def entries = Collections.list(source.entries())
+                    entries.sort { e -> e.name == 'META-INF/MANIFEST.MF' ? '' : e.name }.each { e ->
+                        def entry = new java.util.zip.ZipEntry(e.name)
+                        entry.time = epoch
+                        out.putNextEntry(entry)
+                        source.getInputStream(e).withCloseable { input -> out << input }
+                        out.closeEntry()
+                    }
+                }
+            }
+            java.nio.file.Files.move(normalized.toPath(), binary.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
 }

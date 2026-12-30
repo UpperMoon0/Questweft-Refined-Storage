@@ -6,7 +6,7 @@ Choose from 23 shared FTB Quests tasks. Forge 1.12.2 adds four network disk tota
 
 The Minecraft 1.21.1 build requires NeoForge, Questweft, FTB Quests and its dependencies, and Refined Storage 2.0.13. Install on both clients and servers.
 
-The same 23 task IDs are available on Forge 1.12.2, 1.16.5 and 1.20.1 and on NeoForge 26.1.2. Inspect pending jobs by requested item or count committed internal crafts. Measure the items accepted through importers and exporters. Require completed orders independently of their intermediate crafts. Check the version guide for matching dependencies and test status.
+Forge 1.16.5 has 33 tasks including external item orders, fluid jobs and wireless users. Forge 1.20.1 has the 23 shared tasks. Inspect pending jobs by requested item or count committed internal crafts. Measure the items accepted through importers and exporters. Require completed orders independently of their intermediate crafts. Check the version guide for matching dependencies and test status.
 
 [Setup and examples](https://github.com/UpperMoon0/Questweft-Refined-Storage) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
 
