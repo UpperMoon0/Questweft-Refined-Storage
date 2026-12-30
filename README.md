@@ -88,7 +88,16 @@ Use the namespace `questweft_refined_storage`. Item stock and patterns require a
 
 Link an active network endpoint and leave the filter empty. Use a minimum of 1000 on fluid export for one bucket in a rolling second at 20 TPS. Circulation counts again. Removing an exporter removes its contribution. Compare actual energy extraction with configured demand in FE per tick only after aligning their units. See the [1.21.1](neoforge-1.21.1/NETWORK.md) and [26.1.2](neoforge-26.1.2/NETWORK.md) fixtures.
 
-### Network disk totals on Forge 1.12.2 and 1.16.5
+### External orders on NeoForge
+
+| Task | What counts |
+|---|---|
+| `completed_external_job` | Completed external item orders, filtered by requested item |
+| `completed_fluid_job` | Completed external fluid orders, filtered by requested fluid |
+
+Link the autocrafter. The requested root pattern must be external, every iteration must be sent and received, and outputs and staging buffers must clear. A manual return can complete the order. To prove production, measure the machine directly. RS omits completed external stages from snapshots. If a reload loses that evidence before the order finishes, the task gives no credit. See [1.21.1](neoforge-1.21.1/NETWORK.md) and [26.1.2](neoforge-26.1.2/NETWORK.md).
+
+### Network disk totals on Forge 1.12.2, Forge 1.16.5 and NeoForge
 
 | Task ID | Measurement across active drives of one network |
 |---|---|
@@ -98,6 +107,8 @@ Link an active network endpoint and leave the filter empty. Use a minimum of 100
 | `network_disk_percent` | Total contents divided by total capacity, rounded down to whole percent |
 
 Link the controller or an active node. Choose one disk tier. A repeated UUID counts once, conflicting readings invalidate the sample and zero capacity has no percentage. See the [legacy chapter and limits](forge-1.12.2/README.md#network-disks) and [server trial](docs/evidence/1.12.2/traffic.md).
+
+On NeoForge, bind a powered network endpoint and select the exact disk item, for example `refinedstorage:1k_storage_disk`. Active drives sharing a backing count that backing once. An unlimited disk reports usage but has no capacity or percentage reading. Disk item IDs cannot constrain arbitrary components.
 
 ### Forge 1.16.5 external orders and network activity
 

@@ -2,7 +2,7 @@
 
 Give a storage network a job in the quest book. Ask teams to keep a reserve of iron, connect external inventories, or keep a disk drive below 80% utilization.
 
-Choose from 23 shared FTB Quests tasks. Forge 1.12.2 adds four network disk totals across active drives. Both NeoForge builds add three readings for fluid imports, fluid exports and energy drawn over the last second at 20 TPS. Choose a threshold and sustain it for as many ticks as your pack requires. Players can link their own machines with a Quest Linker. Pack authors can also choose a detection area or team claims.
+Choose from 23 shared FTB Quests tasks. Forge 1.12.2 adds four network disk totals across active drives. Both NeoForge builds offer 32 tasks. Track external item and fluid orders, measure network disk totals or monitor fluid traffic and energy drawn over the last second at 20 TPS. Choose a threshold and sustain it for as many ticks as your pack requires. Players can link their own machines with a Quest Linker. Pack authors can also choose a detection area or team claims.
 
 The Minecraft 1.21.1 build requires NeoForge, Questweft, FTB Quests and its dependencies, and Refined Storage 2.0.13. Install on both clients and servers.
 

@@ -2,6 +2,8 @@
 
 ## 0.0.1 · Unreleased
 
+- Both NeoForge targets now count completed external item and fluid orders separately from internal work. Network disk totals count shared disk backings once.
+
 - Documented Forge 1.16.5 external item and fluid orders, network disk totals, wireless sessions, fluid transfers and FE debits.
 
 - Added gross fluid transfer and actual energy use measurements on both NeoForge ports. See the [task matrix](docs/tasks.md).

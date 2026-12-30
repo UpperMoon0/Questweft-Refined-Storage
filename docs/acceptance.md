@@ -7,8 +7,8 @@ Use the [pinned versions and launch instructions](upstreams.md#physical-transfer
 | Forge 1.12.2 | 1.6.16 | [f3858b8](evidence/1.12.2/traffic.md) | Chest transfers, network disks and 40 invalid selector checks |
 | Forge 1.16.5 | 1.9.18 | [748b7fd](https://github.com/UpperMoon0/Questweft-Refined-Storage/commit/748b7fd) | Passed both transfer directions and a partially cancelled order followed by a retry |
 | Forge 1.20.1 | 1.12.4 | [752b160](https://github.com/UpperMoon0/Questweft-Refined-Storage/commit/752b160) | 1 of 1 passed, including active task reload |
-| NeoForge 1.21.1 | 2.0.13 | [7b17e6f](https://github.com/UpperMoon0/Questweft-Refined-Storage/commit/7b17e6f) | 1 of 1 passed |
-| NeoForge 26.1.2 | 3.5.0 | [7b17e6f](https://github.com/UpperMoon0/Questweft-Refined-Storage/commit/7b17e6f) | 2 of 2 passed |
+| NeoForge 1.21.1 | 2.0.13 | [84e00ee](../neoforge-1.21.1/NETWORK.md) | 1 of 1 passed, including external orders and disk totals |
+| NeoForge 26.1.2 | 3.5.0 | [84e00ee](../neoforge-26.1.2/NETWORK.md) | 2 of 2 passed, including external orders and disk totals |
 
 Look for `Questweft RS physical barrel full partial retry circulation removal passed`. The gross traffic window must read three items in each direction before device removal and zero afterward. The NeoForge fixtures also check an exporter whose sink simulates accepting 32 items but commits only seven. The network retains 25 items.
 
@@ -19,6 +19,8 @@ The Forge 1.16.5 integrated client ran both storage fixtures together in a fresh
 The Forge 1.20.1 rerun used the ForgeGradle GameTest server profile with the acceptance classes compiled directly against the same mapped dependencies and a disposable `level-type=minecraft:flat` world. Programmatic block placement bypasses the player event, so the fixture asks the controller to rediscover the new endpoints. The controller runs a planned request with encoded patterns. After an operation it reloads the running order through Refined Storage NBT. Look for `Questweft RS active task UUID restored`. A new instance must finish the same UUID once, with nine credited operations and 81 nuggets.
 
 The [Forge 1.12.2 dedicated trial](evidence/1.12.2/traffic.md) moved three items into a nearly full chest and six more after space opened. The four items returned to the input counted again. These fixtures cover specific device and server paths. They do not exercise a player building a network or resuming a live order after restarting the process.
+
+On both NeoForge versions a controlled sink received an external pattern. The fixture supplied half the result, restored the running task from a snapshot in memory and supplied the rest or cancelled. Only complete orders scored. Two physical drives held 700 of 2,048 items. Disconnecting one left 200 of 1,024. Reconnection restored the total. A copied stack exposing one backing in both drives counted once.
 
 ## Outstanding pack scenarios
 

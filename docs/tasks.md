@@ -12,11 +12,14 @@ Each column represents one loader build. See [dependency pins and testing status
 | `jobs`, `internal_craft` | Yes | Yes | Yes | Yes | Yes |
 | `imported_items`, `exported_items` | Yes | Yes | Yes | Yes | Yes |
 | `completed_job` | Yes | Yes | Yes | Yes | Yes |
-| `network_disks`, `network_disk_capacity`, `network_disk_used`, `network_disk_percent` | Yes | Yes | No | No | No |
+| `network_disks`, `network_disk_capacity`, `network_disk_used`, `network_disk_percent` | Yes | Yes | No | Yes | Yes |
 | `imported_fluid`, `exported_fluid` | No | No | No | Yes | Yes |
 | `consumption` | No | Yes | No | Yes | Yes |
 | `imported_fluids`, `exported_fluids`, `processing_job`, `fluid_job`, `wireless_users` | No | Yes | No | No | No |
-| Total | 27 | 33 | 23 | 26 | 26 |
+| `completed_external_job`, `completed_fluid_job` | No | No | No | Yes | Yes |
+| Total | 27 | 33 | 23 | 32 | 32 |
+
+For the NeoForge [1.21.1](../neoforge-1.21.1/examples/orders.snbt) and [26.1.2](../neoforge-26.1.2/examples/orders.json5) examples, link the autocrafter that owns the external pattern and set the output registry ID. One completed order counts once, regardless of quantity. Manual returns can qualify. Missing evidence after a reload, incomplete returns and cancellation give no credit. Keep `completed_job` for internal roots.
 
 On [Forge 1.16.5](evidence/1.16.5/README.md), leave the fluid traffic filter empty. Import measures source drains and export measures accepted fills. The 20 completed ticks include recirculated fluid. The trial moved 1,000 mB and circulated another 300 mB, recording 1,300 mB in each direction. For NeoForge use the singular IDs `imported_fluid` and `exported_fluid`.
 
