@@ -1,4 +1,12 @@
 {
+  "questweft_refined_storage.editor.pattern": "Use a full hyphenated pattern UUID or leave this empty.",
+  "ftbquests.task.questweft_refined_storage.processing_patterns": "Refined Storage · Processing patterns",
+  "ftbquests.task.questweft_refined_storage.processing_patterns.threshold": "Target",
+  "ftbquests.task.questweft_refined_storage.processing_patterns.comparison": "Comparison",
+  "ftbquests.task.questweft_refined_storage.processing_patterns.duration": "Consecutive ticks",
+  "ftbquests.task.questweft_refined_storage.processing_patterns.duration.tooltip": "Use 0 for a single reading. At 20 TPS, 1200 ticks is one minute.",
+  "ftbquests.task.questweft_refined_storage.processing_patterns.filter": "Encoded pattern UUID (optional)",
+  "ftbquests.task.questweft_refined_storage.processing_patterns.filter.tooltip": "Leave blank for all processing patterns, or enter the UUID from the RS pattern component.",
   "questweft.metric.questweft_refined_storage.item_stock.unit": " items",
   "questweft.metric.questweft_refined_storage.item_stock.unit.one": " item",
   "questweft.metric.questweft_refined_storage.fluid_stock.unit": " mB",

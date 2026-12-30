@@ -36,7 +36,7 @@ public class ControllerGameTest {
     @GameTestGenerator
     public static List<TestFunction> tests() {
         return List.of(new TestFunction("controller", "orders", "questweft_refined_storage:empty",
-                430, 0, true, ControllerGameTest::monitorController));
+                890, 0, true, ControllerGameTest::monitorController));
     }
 
     // Test-only equivalent of a player linking the autocrafter without a connected client.
@@ -219,14 +219,24 @@ public class ControllerGameTest {
                         order.readData(config, level.registryAccess());
                         order.onCreated();
                         var raw = new ItemResource(Items.CLAY_BALL);
-                        storage.insert(raw, 1, Action.EXECUTE, Actor.EMPTY);
+                        // Leave one surplus input on the item order so RS has a real return phase.
+                        int initial = liquid ? 1 : 2;
+                        storage.insert(raw, initial, Action.EXECUTE, Actor.EMPTY);
                         int quantity = liquid ? 1000 : 2;
                         var processing = new Pattern(UUID.randomUUID(), PatternLayout.external(
                                 List.of(new Ingredient(1, List.of(raw))), List.of(new ResourceAmount(resource, quantity))));
                         var step = new TaskPlan.PatternPlan(true, 1, Map.of(0, Map.of(raw, 1L)));
                         var external = new TaskImpl(new TaskPlan(resource, quantity, processing, Map.of(processing, step),
-                                List.of(new ResourceAmount(raw, 1))), Actor.EMPTY, false);
+                                List.of(new ResourceAmount(raw, initial))), Actor.EMPTY, false);
                         provider.setPattern(2, processing);
+                        var selector = processing.id().toString();
+                        var rule = dev.nstut.questweft.api.EditorRules.forMetric(
+                                ResourceLocation.parse("questweft_refined_storage:processing_patterns"));
+                        test.assertTrue(rule.problem(selector).isEmpty() && !rule.problem("1-2-3-4-5").isEmpty()
+                                && QuestweftRefinedStorage.processingPatterns(network, selector) == 1
+                                && QuestweftRefinedStorage.processingPatterns(network, "") == 1
+                                && QuestweftRefinedStorage.processingPatterns(network, unpack.id().toString()) == 0,
+                                "Missing UUID or internal pattern counted as processing");
                         class Sink implements ExternalPatternSink {
                             int accepted;
                             public Result accept(Pattern pattern, java.util.Collection<ResourceAmount> inputs, Action action) {
@@ -242,9 +252,25 @@ public class ControllerGameTest {
                         external.afterInsert(resource, half);
                         external.step(storage, sinks, machine, provider);
                         test.assertTrue(team.getProgress(order) == 0, "Premature external credit");
-                        external = new TaskImpl(external.createSnapshot());
+                        var saved = external.createSnapshot();
+                        test.assertTrue(saved.patterns().containsKey(processing)
+                                && saved.patterns().get(processing).pattern().id().toString().equals(selector), "Pattern ID changed");
+                        external = new TaskImpl(saved);
                         if (mode == 2) external.cancel();
                         else external.afterInsert(resource, storage.insert(resource, quantity / 2, Action.EXECUTE, Actor.EMPTY));
+                        if (!liquid) {
+                            for (int i = 0; i < 20 && external.getState() == TaskState.RUNNING; i++)
+                                external.step(storage, sinks, machine, provider);
+                            var drain = external.createSnapshot();
+                            test.assertTrue(external.getState() == TaskState.RETURNING_INTERNAL_STORAGE
+                                    && drain.completedPatterns().isEmpty() && drain.patterns().isEmpty()
+                                    && !drain.internalStorage().isEmpty() && team.getProgress(order) == 0, "No external drain gap");
+                            external = new TaskImpl(drain);
+                            external.step(storage, sinks, machine, provider);
+                            test.assertTrue(team.getProgress(order) == 1, "Lost restored external stage");
+                            test.assertTrue(!PendingExternal.take(machine, external), "Reusable external receipt");
+                            System.out.println("RS external stage absent from snapshot, restored drain credited once");
+                        }
                         for (int i = 0; i < 20; i++) external.step(storage, sinks, machine, provider);
                         test.assertTrue(external.getState() == TaskState.COMPLETED, "External order not finished");
                         test.assertTrue(team.getProgress(order) == (mode == 2 ? 0 : 1)
@@ -253,16 +279,42 @@ public class ControllerGameTest {
                         order.deleteSelf();
                     }
                     System.out.println("RS partial external returns, snapshot restore, item and fluid jobs, cancellation passed");
-                    job.deleteSelf();
-                    intermediate.deleteSelf();
-                    work.deleteSelf();
-                    bind(level.getServer(), team.getTeamId(), null);
-                    verifyFaces(test, network, () -> {
-                        test.setBlock(crafterPos, Blocks.AIR);
-                        test.setBlock(BlockPos.ZERO, Blocks.AIR);
-                        test.assertTrue(Metrics.identity(metric, entity) == null, "Removed controller remained online");
-                        test.succeed();
-                        com.mojang.logging.LogUtils.getLogger().info("Questweft Refined Storage controller acceptance passed");
+                    var another = new TaskPlan(nugget, 81, pattern, Map.of(pattern, patternPlan),
+                            List.of(new ResourceAmount(key, 9)));
+                    var interrupted = new TaskImpl(another, Actor.EMPTY, false);
+                    long before = team.getProgress(work);
+                    // Step the registered order before another provider tick can finish it.
+                    provider.addTask(interrupted);
+                    for (int i = 0; i < 6 && team.getProgress(work) == before; i++)
+                        interrupted.step(storage, layout -> List.of(), machine, provider);
+                    long progress = team.getProgress(work);
+                    var stage = interrupted.createSnapshot().patterns().get(pattern);
+                    test.assertTrue(stage != null && stage.internalPattern() != null,
+                            "Missing active pattern " + interrupted.getState() + " progress=" + progress);
+                    test.assertTrue(progress > before && progress < before + 9 && interrupted.getState() != TaskState.COMPLETED,
+                            "Active order progress=" + progress + " state=" + interrupted.getState());
+                    var state = level.getBlockState(test.absolutePos(crafterPos));
+                    test.setBlock(crafterPos, Blocks.AIR);
+                    test.setBlock(crafterPos, state);
+                    test.runAfterDelay(220, () -> {
+                        test.assertTrue(machine.isRemoved() && Metrics.identity(metric, machine) == null
+                                && level.getBlockEntity(test.absolutePos(crafterPos)) != machine, "Old crafter still live");
+                        test.assertTrue(team.getProgress(work) == progress && team.getProgress(job) == 1
+                                && other.getProgress(work) == 0 && other.getProgress(job) == 0
+                                && !((OrderReceipt)interrupted).questweft$reportedOrder(), "Orphan order credit");
+                        System.out.println("RS active replacement committed=" + (progress - before)
+                                + " old state=" + interrupted.getState() + " no further work or job");
+                        job.deleteSelf();
+                        intermediate.deleteSelf();
+                        work.deleteSelf();
+                        bind(level.getServer(), team.getTeamId(), null);
+                        verifyFaces(test, network, () -> {
+                            test.setBlock(crafterPos, Blocks.AIR);
+                            test.setBlock(BlockPos.ZERO, Blocks.AIR);
+                            test.assertTrue(Metrics.identity(metric, entity) == null, "Removed controller remained online");
+                            test.succeed();
+                            com.mojang.logging.LogUtils.getLogger().info("Questweft Refined Storage controller acceptance passed");
+                        });
                     });
                 }));
             });
@@ -365,13 +417,13 @@ public class ControllerGameTest {
     }
 
 
-    private static void linkedDrives(GameTestHelper test, BlockEntity first, BlockEntity second, String filter) {
+    private static void linkedDrives(GameTestHelper test, BlockEntity first, BlockEntity second, String filter, String metric, int expected) {
         var server = test.getLevel().getServer();
         var file = ServerQuestFile.INSTANCE;
         var team = file.getOrCreateTeamData(UUID.randomUUID());
         var rival = file.getOrCreateTeamData(UUID.randomUUID());
         var quest = new Quest(62031, new Chapter(62032, file, new ChapterGroup(62033, file)));
-        var type = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:disk_used"));
+        var type = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_refined_storage:" + metric));
         var task = type.createTask(62034, quest);
         var settings = new net.minecraft.nbt.CompoundTag();
         settings.putString("filter", filter);
@@ -392,9 +444,9 @@ public class ControllerGameTest {
             test.assertTrue((boolean)add.invoke(of.invoke(null, server), team.getTeamId(), second), "Link second drive");
             measure.invoke(task, team, server);
             measure.invoke(task, rival, server);
-            test.assertTrue(team.getProgress(task) == 300 && rival.getProgress(task) == 0,
-                    "Linked disk total " + team.getProgress(task) + " expected 300");
-            System.out.println("RS copied local disk 200, linked overlap 200+100=300, rival 0 passed");
+            test.assertTrue(team.getProgress(task) == expected && rival.getProgress(task) == 0,
+                    "Linked disk total " + team.getProgress(task) + " expected " + expected);
+            System.out.println("RS linked " + metric + " owner=" + expected + " rival=0 passed");
         } catch (ReflectiveOperationException failure) {
             throw new AssertionError(failure);
         } finally {
@@ -476,8 +528,25 @@ public class ControllerGameTest {
             }
             System.out.println("RS component matching all=700 present=200 false=0 absent=500");
             test.setBlock(bridge, Blocks.AIR);
+            test.setBlock(second.above(), BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("refinedstorage:creative_controller")).orElseThrow());
             test.runAfterDelay(20, () -> {
                 mount.check(1, 200);
+                var isolated = level.getBlockEntity(test.absolutePos(second));
+                var separate = Metrics.identity(metricId, isolated);
+                test.assertTrue(separate instanceof Network && separate != Metrics.identity(metricId, sourceDrive), "Second grid not independently powered");
+                mount.inventory(second).setItem(1, mount.inventory(first).getItem(0).copy());
+                for (boolean reverse : new boolean[]{false, true}) {
+                    var a = reverse ? isolated : sourceDrive;
+                    var b = reverse ? sourceDrive : isolated;
+                    linkedDrives(test, a, b, diskId, "network_disk_used", 700);
+                    linkedDrives(test, a, b, diskId, "network_disk_percent", 0);
+                    linkedDrives(test, a, b, diskId, "disk_percent", 0);
+                }
+                var savedDisk = mount.inventory(second).removeItem(0, 1);
+                linkedDrives(test, sourceDrive, isolated, diskId, "network_disk_used", 200);
+                mount.inventory(second).removeItem(1, 1);
+                mount.inventory(second).setItem(0, savedDisk);
+                test.setBlock(second.above(), Blocks.AIR);
                 test.setBlock(bridge, cable);
                 test.runAfterDelay(20, () -> {
                     mount.check(2, 700);
@@ -496,11 +565,10 @@ public class ControllerGameTest {
                             && QuestweftRefinedStorage.disks(secondDrive, diskId, "disk_used", seen) == 200
                             && QuestweftRefinedStorage.disks(sourceDrive, diskId, "disk_used", seen) == -2, "Repeated disk backing");
                     slot.setItem(2, distinct);
-                    linkedDrives(test, sourceDrive, secondDrive, diskId);
+                    linkedDrives(test, sourceDrive, secondDrive, diskId, "disk_used", 300);
                     slot.removeItem(2, 1);
                     slot.removeItem(1, 1);
                     slot.removeItem(0, 1);
-                    mount.inventory(first).removeItem(0, 1);
                     String unlimitedId = "refinedstorage:creative_storage_disk";
                     var unlimited = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(unlimitedId)).orElseThrow();
                     var stack = new net.minecraft.world.item.ItemStack(unlimited);
@@ -518,10 +586,18 @@ public class ControllerGameTest {
                         test.assertTrue(local == expected && total == expected, "Unlimited " + name + " " + local + "/" + total);
                     }
                     System.out.println("RS unlimited used=4097 capacity and percent unavailable, local and network");
-                    slot.removeItem(0, 1);
-                    for (var pos : List.of(second, bridge, first)) test.setBlock(pos, Blocks.AIR);
-                    System.out.println("RS two drives 700, split 200, rejoin, replacement 300, alias 200 passed");
-                    finish.run();
+                    test.setBlock(second, Blocks.AIR);
+                    test.runAfterDelay(15, () -> {
+                        test.assertTrue(target.isRemoved() && Metrics.identity(
+                                ResourceLocation.parse("questweft_refined_storage:online"), target) == null, "Detached drive live");
+                        mount.check(1, 200);
+                        test.assertTrue(QuestweftRefinedStorage.networkDisks(level, network, kind, "disk_used") == 0,
+                                "Removed drive retained 4097 items");
+                        mount.inventory(first).removeItem(0, 1);
+                        for (var pos : List.of(bridge, first)) test.setBlock(pos, Blocks.AIR);
+                        System.out.println("RS two drives 700, split 200, rejoin, replacement 300, alias 200, occupied drive removal passed");
+                        finish.run();
+                    });
                 });
             });
         });

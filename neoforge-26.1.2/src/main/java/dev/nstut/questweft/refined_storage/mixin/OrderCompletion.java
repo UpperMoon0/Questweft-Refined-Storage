@@ -7,6 +7,7 @@ import com.refinedmods.refinedstorage.common.autocrafting.autocrafter.Autocrafte
 import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
 import dev.nstut.questweft.api.Processing;
 import dev.nstut.questweft.refined_storage.CompletedOrder;
+import dev.nstut.questweft.refined_storage.PendingExternal;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -27,11 +28,22 @@ abstract class OrderCompletion implements dev.nstut.questweft.refined_storage.Or
     private void questweft$finish(RootStorage storage, ExternalPatternSinkProvider sinks, StepBehavior behavior,
                                    TaskListener listener, CallbackInfoReturnable<Boolean> result) {
         TaskImpl task = (TaskImpl)(Object)this;
-        if (questweft$reported || !result.getReturnValueZ() || task.getState() != TaskState.COMPLETED
+        if (questweft$reported || !result.getReturnValueZ()
                 || !(listener instanceof PatternProviderNetworkNode owner) || owner.getNetwork() == null
                 || !owner.isActive() || !(behavior instanceof AutocrafterBlockEntity machine)
                 || ((ProviderAccess)owner).questweft$machine() != machine
                 || task.getAmount() <= 0) return;
+        if (task.getState() == TaskState.RETURNING_INTERNAL_STORAGE) {
+            for (Object stage : completedPatterns) {
+                if (stage instanceof ExternalReceipt receipt && CompletedOrder.external(task, receipt.questweft$receipt())) {
+                    PendingExternal.remember(machine, task);
+                    break;
+                }
+            }
+            return;
+        }
+        if (task.getState() != TaskState.COMPLETED) return;
+        boolean restored = PendingExternal.take(machine, task);
         if (task.getResource() instanceof ItemResource item && CompletedOrder.committed(task, true)) {
             questweft$reported = true;
             Object operation = task;
@@ -46,23 +58,24 @@ abstract class OrderCompletion implements dev.nstut.questweft.refined_storage.Or
                     item.toItemStack(), 1);
             return;
         }
-        // RS omits completed external patterns from its serialized task snapshot.
-        // Inspect only the actual completed list during this successful transition.
         var finalState = task.createSnapshot();
         if (finalState.cancelled() || !finalState.patterns().isEmpty()
                 || !finalState.initialRequirements().isEmpty() || !finalState.internalStorage().isEmpty()) return;
+        boolean verified = restored;
         for (Object stage : completedPatterns) {
-            if (!(stage instanceof ExternalReceipt receipt)
-                    || !CompletedOrder.external(task, receipt.questweft$receipt())) continue;
-            questweft$reported = true;
-            if (task.getResource() instanceof ItemResource item) {
-                Processing.recordQuantity(machine, "questweft_refined_storage:completed_external_job",
-                        task, item.toItemStack(), 1);
-            } else if (task.getResource() instanceof com.refinedmods.refinedstorage.common.support.resource.FluidResource fluid) {
-                Processing.recordFluid(machine, "questweft_refined_storage:completed_fluid_job", task,
-                        net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid.fluid()).toString(), 1);
+            if (stage instanceof ExternalReceipt receipt && CompletedOrder.external(task, receipt.questweft$receipt())) {
+                verified = true;
+                break;
             }
-            return;
+        }
+        if (!verified) return;
+        questweft$reported = true;
+        if (task.getResource() instanceof ItemResource item) {
+            Processing.recordQuantity(machine, "questweft_refined_storage:completed_external_job",
+                    task, item.toItemStack(), 1);
+        } else if (task.getResource() instanceof com.refinedmods.refinedstorage.common.support.resource.FluidResource fluid) {
+            Processing.recordFluid(machine, "questweft_refined_storage:completed_fluid_job", task,
+                    net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid.fluid()).toString(), 1);
         }
     }
 }

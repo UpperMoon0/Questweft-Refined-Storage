@@ -7,6 +7,10 @@ final class ProviderRules {
     private ProviderRules() {}
 
     static void register() {
+        String patterns = "questweft_refined_storage:processing_patterns";
+        EditorRules.register(patterns, EditorRules.Kind.TEXT, true, false,
+                "questweft_refined_storage.editor.pattern", id -> false);
+        EditorRules.textSyntax(patterns, QuestweftRefinedStorage::patternSyntax);
         EditorRules.flag("questweft_refined_storage:online");
         for (var metric : new String[]{"online", "power", "power_capacity", "imported_items", "exported_items",
                 "imported_fluid", "exported_fluid", "consumption",

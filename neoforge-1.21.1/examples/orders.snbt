@@ -21,6 +21,14 @@
       "threshold": 34,
       "comparison": "MINIMUM",
       "duration": 0
+    },
+    {
+      "id": "7D1B88B100000031",
+      "type": "questweft_refined_storage:processing_patterns",
+      "filter": "",
+      "threshold": 1,
+      "comparison": "MINIMUM",
+      "duration": 20
     }
   ]
 }

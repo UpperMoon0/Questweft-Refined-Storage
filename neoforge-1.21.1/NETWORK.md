@@ -21,13 +21,39 @@ match an input. RS stores a layout and pattern UUID, so the editor omits the
 unavailable Minecraft recipe selector.
 
 * `internal_craft` measures individual operations. `completed_job` requires an internal root pattern and counts the order once. The final operation and its order share an identity, so the operation cannot also satisfy a dependent quest it just unlocked.
-* `completed_external_job` (item) and `completed_fluid_job` (fluid) each require a completed external root with the requested resource, all iterations sent and received, no outstanding outputs and empty staging storage. A manual return can fulfill the order. Neither task proves a specific machine or recipe. Filters are registry IDs. RS omits completed external stages from its saved snapshot, so a reload after the external stage disappears but before the order finishes cannot certify it. Missing evidence gives no credit.
+* `completed_external_job` (item) and `completed_fluid_job` (fluid) each require a completed external root with the requested resource, all iterations sent and received, no outstanding outputs and empty staging storage. A manual return can fulfill the order. Neither task proves a specific machine or recipe. Filters are registry IDs. See the restore rules below.
 * `network_disks`, `network_disk_used`, `network_disk_capacity` and `network_disk_percent` aggregate mounted disks across active drives reachable from a powered endpoint. Use an exact disk item ID, such as `refinedstorage:1k_storage_disk`. Multiple references to one repository backing contribute once. Percentage uses total stored divided by total capacity, rounded down. The local disk tasks still refer to a single drive. Both scopes report the amount on an unlimited disk and leave capacity and percentage unavailable. Bare disk IDs match all components.
+
+## Processing pattern identity and recovery
+
+The `processing_patterns` measurement counts distinct encoded external patterns
+on a powered network. Leave the filter empty or enter the full hyphenated UUID
+of a pattern. RS stores that UUID with the encoded item in `PatternState` using
+`UUIDUtil.CODEC`. Re-encoding can change it. Copy the ID of the actual pattern in
+your pack. Internal patterns are excluded even when their outputs match.
+This tests availability. Neither a matching UUID nor an incoming stack proves
+which machine processed the input.
+
+RS `TaskImpl.createSnapshot()` retains active patterns but drops completed
+external stages. If a verified external root enters
+`RETURNING_INTERNAL_STORAGE`, Questweft retains a pending receipt in the
+owning autocrafter's persistent data. It matches RS task UUID, ordered amount,
+resource kind and registry ID. Only the successful non-cancelled terminal
+transition with empty staging credits the current authorized team. The receipt
+is consumed even on cancellation or mismatch. A replacement autocrafter has
+no receipt. Missing evidence after restoration yields no credit. A cap of
+1024 pending entries per autocrafter bounds storage if RS abandons jobs.
+The adapter never writes to the upstream task or returns stock.
 
 ## Matching mounted disks
 
 Use the matching Questweft 0.0.1 build with StackFilter and Metrics.MultiProbe.
-A drive counts each resolved backing once across its matching slots. A linked
+A drive counts each resolved backing once across its matching slots.
+Linked SUM tracks resolved disk identities across powered networks too.
+An overlap between drives for `disk_percent`, or between networks for
+`network_disk_percent`, makes the entire SUM unavailable in either order.
+A single network still combines unique used and capacity values before
+dividing. Highest and lowest read each selected source independently. A linked
 sum also excludes copies already observed on an earlier drive, while including
 any distinct disks on that same drive. For combined utilization across the whole
 network use `network_disk_percent` instead of summing percentages. The existing bare item
@@ -86,3 +112,20 @@ other drive. Those slots counted as one local disk. With the original
 drive already sampled, the copied slots contributed nothing to a linked
 sum. Adding a separate 100-item disk to the second drive gave the linked
 team 300 through the FTB measurement task and the other team zero.
+
+### Storage interruption checks
+
+With NeoForge 21.1.240 the powered controller trial split the cable, supplied
+the second drive from its own controller, then linked both grids to one team.
+One disk held 200 items. The second drive contained its copy plus 500 on
+another disk. Both link orders gave 700 through the FTB network task and
+zero progress on overlapping local and network percentage sums. Taking out
+the distinct disk left exactly 200. The rival team received zero throughout.
+
+Replacing an occupied autocrafter after one committed iteration left its old
+order in RUNNING with no additional work or order credit over 220 ticks.
+Removing the occupied drive carrying 4097 items left the other drive’s 200.
+For an external item order, one surplus input forced a storage return.
+The RS snapshot omitted the completed pattern. The restored task drained
+and credited exactly once, leaving no reusable receipt. This trial recreated
+the RS task under the same live autocrafter. It did not restart the process.

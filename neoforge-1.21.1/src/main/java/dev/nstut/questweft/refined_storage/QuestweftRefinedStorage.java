@@ -55,6 +55,11 @@ public final class QuestweftRefinedStorage {
             grid("exported_fluid", "bucket", n -> Traffic.fluid(n, false));
             grid("consumption", "redstone", Traffic::consumption);
             grid("online", "redstone", n -> 1);
+            Metrics.register(PREFIX + "processing_patterns", "minecraft:item/paper", (target, filter) -> {
+                var network = resolve(target);
+                if (network == null) return -1;
+                return processingPatterns(network, filter);
+            }, QuestweftRefinedStorage::resolve);
             grid("power", "redstone", n -> n.getComponent(EnergyNetworkComponent.class).getStored());
             grid("power_capacity", "redstone", n -> n.getComponent(EnergyNetworkComponent.class).getCapacity());
             Metrics.register(PREFIX + "jobs", "minecraft:item/clock_00", (target, filter) -> {
@@ -92,17 +97,32 @@ public final class QuestweftRefinedStorage {
                         (Metrics.MultiProbe)(target, filter, seen) -> disks(target, filter, metric, seen), target -> target);
             for (var metric : new String[]{"disks", "disk_used", "disk_capacity", "disk_percent"}) {
                 String name = "network_" + metric;
-                Metrics.register(PREFIX + name, "minecraft:item/iron_nugget", (target, filter) -> {
+                Metrics.register(PREFIX + name, "minecraft:item/iron_nugget", (Metrics.MultiProbe)(target, filter, seen) -> {
                     var network = resolve(target);
                     if (network == null) return -1;
                     var requested = StackFilter.parse(filter);
                     if (requested == null || !(requested.item() instanceof StorageContainerItem))
                         return Metrics.unavailable(Failure.FILTER);
-                    return samples.get(network, target.getLevel().getGameTime(), name + "/" + filter,
-                            () -> networkDisks((ServerLevel)target.getLevel(), network, requested, metric));
+                    return networkDisks((ServerLevel)target.getLevel(), network, requested, metric, seen);
                 }, QuestweftRefinedStorage::resolve);
             }
         });
+    }
+
+    static boolean patternSyntax(String filter) {
+        try {
+            return filter.isEmpty() || java.util.UUID.fromString(filter).toString().equalsIgnoreCase(filter);
+        } catch (IllegalArgumentException malformed) {
+            return false;
+        }
+    }
+
+    static long processingPatterns(Network network, String filter) {
+        if (!patternSyntax(filter)) return Metrics.unavailable(Failure.FILTER);
+        var requested = filter.isEmpty() ? null : java.util.UUID.fromString(filter);
+        return network.getComponent(AutocraftingNetworkComponent.class).getPatterns().stream()
+                .filter(pattern -> pattern.layout().type() == com.refinedmods.refinedstorage.api.autocrafting.PatternType.EXTERNAL)
+                .map(pattern -> pattern.id()).filter(id -> requested == null || requested.equals(id)).distinct().count();
     }
 
     private static Network resolve(BlockEntity target) {
@@ -169,6 +189,8 @@ public final class QuestweftRefinedStorage {
             var backing = disk.resolve(repository, stack).orElse(null);
             if (backing == null) return -1;
             if (seen.contains(backing)) {
+                // An overlapping SUM of precomputed percentages has no order-independent meaning.
+                if (metric.equals("disk_percent")) return -3;
                 duplicate = true;
                 continue;
             }
@@ -196,7 +218,14 @@ public final class QuestweftRefinedStorage {
     // Resolve a mounted backing once, even when several slots reference the same disk.
     static long networkDisks(ServerLevel level, Network network, StackFilter requested, String metric) {
         if (requested == null || !(requested.item() instanceof StorageContainerItem disk)) return Metrics.unavailable(Failure.FILTER);
-        var seen = new java.util.IdentityHashMap<Object, Boolean>();
+        return networkDisks(level, network, requested, metric, new java.util.HashSet<>());
+    }
+
+    static long networkDisks(ServerLevel level, Network network, StackFilter requested, String metric,
+                             java.util.Set<Object> linked) {
+        if (requested == null || !(requested.item() instanceof StorageContainerItem disk)) return Metrics.unavailable(Failure.FILTER);
+        var seen = new java.util.HashSet<Object>();
+        boolean duplicate = false;
         long used = 0, capacity = 0;
         for (var entry : network.getComponent(GraphNetworkComponent.class).getContainers()) {
             if (!(entry instanceof InWorldNetworkNodeContainer world) || world.isRemoved()
@@ -216,7 +245,12 @@ public final class QuestweftRefinedStorage {
                 if (!requested.matches(stack)) continue;
                 var backing = disk.resolve(repository, stack).orElse(null);
                 if (backing == null) return -1;
-                if (seen.put(backing, Boolean.TRUE) != null || metric.equals("disks")) continue;
+                if (linked.contains(backing)) {
+                    if (metric.equals("disk_percent")) return -3;
+                    duplicate = true;
+                    continue;
+                }
+                if (!seen.add(backing) || metric.equals("disks")) continue;
                 var info = disk.getInfo(repository, stack).orElse(null);
                 if (info == null || info.stored() < 0 || info.stored() > Long.MAX_VALUE - used
                         || info.capacity() < 0 || info.capacity() > Long.MAX_VALUE - capacity
@@ -225,13 +259,16 @@ public final class QuestweftRefinedStorage {
                 used += info.stored();
             }
         }
-        return switch (metric) {
+        if (duplicate && seen.isEmpty()) return -2;
+        long reading = switch (metric) {
             case "disks" -> seen.size();
             case "disk_used" -> used;
             case "disk_capacity" -> capacity;
             case "disk_percent" -> TickSamples.percent(used, capacity);
             default -> -1;
         };
+        if (reading >= 0) linked.addAll(seen);
+        return reading;
     }
 
     private void grid(String name, String icon, ToLongFunction<Network> read) {
