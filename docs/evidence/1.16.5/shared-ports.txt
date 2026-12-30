@@ -1,0 +1,32 @@
+[05:25:47] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:linkedSums:285]: RS_SUM tick=240 filter=minecraft:bread left=32 right=32 sum=0 targets=1 rival=0
+[05:25:47] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:linkedSums:285]: RS_SUM tick=240 filter=minecraft:water left=500 right=500 sum=0 targets=1 rival=0
+[05:25:47] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:567]: AE_SUM tick=240 filter=minecraft:bread left=32 right=32 sum=0 targets=1 rival=0
+[05:25:47] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:567]: AE_SUM tick=240 filter=minecraft:water left=500 right=500 sum=0 targets=1 rival=0
+[05:25:49] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:linkedSums:285]: RS_SUM tick=260 filter=minecraft:bread left=32 right=32 sum=64 targets=2 rival=0
+[05:25:49] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:linkedSums:285]: RS_SUM tick=260 filter=minecraft:water left=500 right=500 sum=1000 targets=2 rival=0
+[05:25:49] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:567]: AE_SUM tick=260 filter=minecraft:bread left=32 right=32 sum=64 targets=2 rival=0
+[05:25:49] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:567]: AE_SUM tick=260 filter=minecraft:water left=500 right=500 sum=1000 targets=2 rival=0
+[05:25:49] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:linkedSums:285]: RS_SUM tick=280 filter=minecraft:bread left=32 right=32 sum=0 targets=1 rival=0
+[05:25:49] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:linkedSums:285]: RS_SUM tick=280 filter=minecraft:water left=500 right=500 sum=0 targets=1 rival=0
+[05:25:49] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:567]: AE_SUM tick=280 filter=minecraft:bread left=32 right=32 sum=0 targets=1 rival=0
+[05:25:49] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:567]: AE_SUM tick=280 filter=minecraft:water left=500 right=500 sum=0 targets=1 rival=0
+[05:25:50] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:linkedSums:285]: RS_SUM tick=300 filter=minecraft:bread left=32 right=32 sum=0 targets=1 rival=0
+[05:25:50] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:linkedSums:285]: RS_SUM tick=300 filter=minecraft:water left=500 right=500 sum=0 targets=1 rival=0
+[05:25:50] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:567]: AE_SUM tick=300 filter=minecraft:bread left=32 right=32 sum=0 targets=1 rival=0
+[05:25:50] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:567]: AE_SUM tick=300 filter=minecraft:water left=500 right=500 sum=0 targets=1 rival=0
+[05:25:50] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:largeInventory:196]: RS_CHEST tick=310 left=32 right=32 sum=0 targets=1
+[05:25:50] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:largeInventory:477]: AE_CHEST tick=310 left=32 right=32 sum=0 targets=1
+[05:25:51] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:largeInventory:196]: RS_CHEST tick=320 left=32 right=32 sum=64 targets=2
+[05:25:51] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:largeInventory:207]: RS_CREATE_TANK inserted=500 upper=500 lowerBus=unavailable upperBus=unavailable
+[05:25:51] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:largeInventory:213]: RS_BRIDGE ae=unavailable rs=unavailable
+[05:25:51] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:largeInventory:477]: AE_CHEST tick=320 left=32 right=32 sum=64 targets=2
+[05:25:51] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:largeInventory:488]: AE_CREATE_TANK inserted=500 upper=500 lowerBus=unavailable upperBus=unavailable
+[05:25:51] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:largeInventory:494]: AE_BRIDGE ae=unavailable rs=unavailable
+[05:25:54] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:linkedSums:285]: RS_SUM tick=390 filter=minecraft:bread left=0 right=32 sum=32 targets=1 rival=0
+[05:25:54] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:567]: AE_SUM tick=390 filter=minecraft:bread left=-1 right=-1 sum=0 targets=1 rival=0
+[05:25:55] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.P2PProbe:tick:117]: P2P_CHECK PASS
+[05:26:00] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:linkedSums:285]: RS_SUM tick=500 filter=minecraft:bread left=32 right=32 sum=0 targets=1 rival=0
+[05:26:00] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:567]: AE_SUM tick=500 filter=minecraft:bread left=32 right=32 sum=0 targets=1 rival=0
+[05:26:11] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:730]: QUESTWEFT_REFINED_STORAGE_16_OK
+[05:26:19] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:run:828]: QUESTWEFT_AE2_16_OK
+[05:26:21] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server

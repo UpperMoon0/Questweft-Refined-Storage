@@ -1,0 +1,27 @@
+Regular build
+BUILD SUCCESSFUL in 30s
+e1c723116949c04b5644d5d1aa41cba075a58c76d64964afb6a19584e86e16e2  forge-1.20.1/build/libs/questweft-refined-storage-forge-1.20.1-0.0.1.jar
+
+GameTest server
+Questweft RS active task UUID restored
+Questweft RS stored before blocking 9
+Questweft RS blocked final output for 20 ticks after operation nine, then freed storage
+Questweft RS craft gate dependent units 0 then 72, open units 9 then 81
+Questweft RS NBT restore 9 operations 81 units one job other team zero
+Questweft RS partial cancel retained 1 operations and zero additional orders
+Questweft RS manual external fulfillment one item and 400+600 mB patterns questweft_refined_storage:pattern/3345ad38-9830-3641-a5df-b620132297ff questweft_refined_storage:pattern/879cd76c-4ccd-3190-ae40-0d4b3a9712cc
+Questweft weft_foundry imported and completed three tasks on live hardware
+Questweft RS one finished fluid job 1000 mB no early or other team credit
+Questweft RS replacement after external dispatch did not inherit order credit
+Questweft RS fluid barrel full partial retry 1000 mB each direction and 3 items each
+Questweft RS physical barrel full partial retry circulation removal passed
+Questweft RS connected uptime 20
+Questweft RS split uptime 0 disks 0
+Questweft RS reconnected uptime 20
+Questweft RS two drives one disk UUID measured 1000 capacity
+Questweft RS linked uptime reset on split and restarted after reconnect
+Questweft RS network disks 2 tagged 1 split 0 replaced bridge rejoined 1
+Questweft RS controller debit 240 FE in 20 ticks, two proxies one barrel then zero
+[04:03:03] [Server thread/INFO] [de.ns.qu.re.ControllerGameTest/]: Questweft Refined Storage controller acceptance passed
+[04:03:03] [Server thread/INFO] [minecraft/GameTestServer]: All 1 required tests passed :)
+BUILD SUCCESSFUL in 2m 47s

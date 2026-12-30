@@ -1,0 +1,17 @@
+Offline TCP GameTest (WeftA), NeoForge 26.1.2
+RADIO_READY
+External networks=3 owner=17 targets=1 rival=0
+Radio tick=140 menu=net.minecraft.world.inventory.InventoryMenu RS=0 other=0
+External networks=3 owner=5 targets=1 rival=0
+RS live grid class com.refinedmods.refinedstorage.common.grid.WirelessGrid
+RS context active=true sameNetwork=true endpoint=com.refinedmods.refinedstorage.api.network.impl.NetworkImpl@12f0a5d2 item=1 refinedstorage:creative_wireless_grid pos=(-182520.5, -52.0, -7468429.5)
+Radio tick=200 menu=com.refinedmods.refinedstorage.common.grid.WirelessGridContainerMenu RS=1 other=0
+Radio tick=240 menu=net.minecraft.world.inventory.InventoryMenu RS=0 other=0
+RADIO_PASS
+Radio screen com.refinedmods.refinedstorage.common.grid.WirelessGridContainerMenu com.refinedmods.refinedstorage.common.grid.screen.GridScreen
+[05:21:47] [Server thread/INFO] [minecraft/GameTestServer]: All 2 required tests passed :)
+
+SHA256 of supplied jars
+2e114813647d049b66c0864e5a755d13445bb2355122655da79320c438d568ab  questweft_refined_storage-neoforge-26.1.2-0.0.1.jar
+a2684c9fea4c900bed7db243ac6a10ada7ea1197d6ca0d8f47ce03e10fc75dfb  refined-storage-l1fy4PmE.jar
+62781b2f0815837e617e922849267c9d2dabb0a08c7847ad2660dada281fe795  questweft-neoforge-26.1.2-0.0.1.jar

@@ -1,0 +1,93 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+group = 'dev.nstut.questweft'
+apply from: '../gradle/core.gradle'
+version = '0.0.1'
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(8)
+    withSourcesJar()
+}
+minecraft {
+    mappings channel: 'official', version: '1.16.5'
+    runs {
+        configureEach {
+            workingDirectory project.file(project.hasProperty("factoryTest") ? "build/factory-${name}" : "build/run-${name}")
+            args '--mixin.config', 'questweft_refined_storage.mixins.json'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', project.file('build/createSrgToMcp/output.srg').absolutePath
+            mods { questweft_refined_storage { source sourceSets.main } }
+        }
+        server { arg '--nogui' }
+        client {}
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://modmaven.dev'; content { includeGroup 'appeng'; includeGroup 'mekanism' } }
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+    maven { url = 'https://www.cursemaven.com'; content { includeGroup 'curse.maven' } }
+    maven { url = 'https://maven.ftb.dev/releases' }
+    maven { url = 'https://maven.architectury.dev' }
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.16.5-36.2.42'
+    implementation fg.deobf('me.shedaniel:architectury-forge:1.32.68') { transitive = false }
+    implementation fg.deobf('dev.ftb.mods:ftb-library-forge:1605.3.5-build.724') { transitive = false }
+    implementation fg.deobf('dev.ftb.mods:ftb-teams-forge:1605.3.0-build.157') { transitive = false }
+    compileOnly fg.deobf("dev.ftb.mods:ftb-chunks-forge:1605.3.4-build.220") { transitive = false }
+    implementation fg.deobf('dev.ftb.mods:ftb-quests-forge:1605.3.7-build.199') { transitive = false }
+    runtimeOnly fg.deobf('curse.maven:item-filters-309674:3376819') { transitive = false }
+    implementation fg.deobf("dev.nstut.questweft:questweft-forge-1.16.5:${coreVersion}") { transitive = false }
+    implementation fg.deobf('maven.modrinth:refined-storage:ubJGKwUA') { transitive = false }
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+
+test { useJUnitPlatform() }
+jar {
+    manifest.attributes('MixinConfigs': 'questweft_refined_storage.mixins.json')
+    manifest.attributes('Implementation-Version': project.version)
+    finalizedBy 'reobfJar'
+}
+// Module metadata would reintroduce development-only artifact coordinates.
+tasks.withType(GenerateModuleMetadata).configureEach { enabled = false }
+publishing {
+    publications {
+        mod(MavenPublication) {
+            from components.java
+            // ForgeGradle's transformed coordinates exist only in its private development cache.
+            pom.withXml {
+                def dependencies = asNode().dependencies
+                dependencies.dependency.toList().each { dep ->
+                    if (dep.groupId.text() == 'net.minecraftforge' && dep.artifactId.text() == 'forge') {
+                        dep.parent().remove(dep)
+                    } else {
+                        dep.version[0].value = dep.version.text().replaceFirst(/_mapped_official_.+$/, '')
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Opt-in integrated world test. Keep the client fixture out of runtime and sources jars.
+if (project.hasProperty('factoryTest')) {
+    sourceSets.main.java.srcDir 'src/acceptance/java'
+    tasks.withType(Jar).configureEach { enabled = false }
+}
+
+processResources {
+    from('../LICENSE')
+    inputs.property('mod_version', project.version)
+    filesMatching('META-INF/mods.toml') {
+        filter { line -> line.replace('${file.jarVersion}', project.version.toString()) }
+    }
+}
+
+apply from: '../gradle/release.gradle'

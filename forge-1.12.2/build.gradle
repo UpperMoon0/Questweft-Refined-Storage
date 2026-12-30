@@ -1,0 +1,113 @@
+buildscript {
+    repositories { maven { url = 'https://maven.minecraftforge.net/' }; mavenCentral() }
+    dependencies { classpath 'net.minecraftforge.gradle:ForgeGradle:3.0.197' }
+}
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'java-library'
+apply plugin: 'maven-publish'
+def propertiesFile = new Properties()
+file('../gradle.properties').withInputStream { propertiesFile.load(it) }
+version = propertiesFile.mod_version
+group = 'dev.nstut.questweft'
+apply from: '../gradle/core.gradle'
+sourceCompatibility = targetCompatibility = '1.8'
+minecraft {
+    mappings channel:'stable', version:'39-1.12'
+    runs {
+        client { workingDirectory project.file('run') }
+        server { workingDirectory project.file('run'); args 'nogui' }
+    }
+}
+def curseFiles = ['ftb-quests-289412': '3156637', 'ftb-library-237167': '2985811', 'item-filters-309674': '3003364']
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeVersion 'maven.modrinth', 'KDvYkUg3', 'wEzhu0F6' }
+    }
+    maven {
+        url = 'https://www.cursemaven.com'
+        // ForgeGradle alone must supply the remapped variants.
+        content { curseFiles.each { mod, id -> includeVersion 'curse.maven', mod, id } }
+    }
+}
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2864'
+    curseFiles.each { mod, id -> implementation fg.deobf("curse.maven:${mod}:${id}") }
+    implementation fg.deobf("dev.nstut.questweft:questweft-forge-1.12.2:${coreVersion}") { transitive = false }
+    implementation fg.deobf('maven.modrinth:KDvYkUg3:wEzhu0F6')
+    testImplementation 'junit:junit:4.13.2'
+}
+processResources {
+    inputs.property 'version', project.version
+    filesMatching(['mcmod.info', 'version.properties']) { expand version: project.version }
+    from('../LICENSE')
+}
+jar { finalizedBy 'reobfJar'; manifest.attributes('Implementation-Version': project.version) }
+task sourcesJar(type: Jar) { classifier='sources'; from sourceSets.main.allSource }
+publishing { publications { mod(MavenPublication) { artifact jar; artifact sourcesJar } } }
+tasks.withType(JavaCompile) { options.incremental = false }
+
+// FG3 merges an extra BUKKIT enum value into the development Minecraft jar.
+// NetworkRegistry 2864 initializes client and server channels only. Prefer the
+// official Forge Side enum for development launches. Never ship it in the mod.
+configurations { forgeSide }
+dependencies { forgeSide 'net.minecraftforge:forge:1.12.2-14.23.5.2864:universal@jar' }
+task prepareForgeSide(type: Sync) {
+    from { zipTree(configurations.forgeSide.singleFile) }
+    include 'net/minecraftforge/fml/relauncher/Side.class'
+    into "$buildDir/forgeSide"
+}
+task prepareDevMod(type: Sync) {
+    dependsOn classes
+    from sourceSets.main.output
+    into "$buildDir/devMod"
+}
+tasks.withType(JavaExec).configureEach {
+    if (name == 'runClient' || name == 'runServer') {
+        dependsOn prepareForgeSide, prepareDevMod
+        doFirst {
+            classpath = files(prepareForgeSide.destinationDir, prepareDevMod.destinationDir) +
+                    (classpath - sourceSets.main.output)
+        }
+    }
+}
+
+// ForgeGradle 3 does not apply FMLAT from classpath dependencies in userdev.
+// SRG-named FMLAT fields in development mods also need remapping into MCP names.
+if (gradle.startParameter.taskNames.any { it.endsWith('runClient') || it.endsWith('runServer') }) {
+    def library = configurations.detachedConfiguration(dependencies.create('curse.maven:ftb-library-237167:2985811'))
+    def inputs = [library.singleFile] + fileTree('run/mods').matching { include '*.jar' }.files.sort()
+    def rules = file("$buildDir/devAccess/dependencies_at.cfg")
+    rules.parentFile.mkdirs()
+    rules.withWriter('UTF-8') { writer ->
+        inputs.each { jarFile ->
+            new java.util.jar.JarFile(jarFile).withCloseable { jar ->
+                def names = jar.manifest?.mainAttributes?.getValue('FMLAT')
+                names?.tokenize()?.each { name ->
+                    def entry = jar.getJarEntry("META-INF/" + name)
+                    if (entry != null) writer.println(jar.getInputStream(entry).getText('UTF-8'))
+                }
+            }
+        }
+    }
+    minecraft.accessTransformer = rules
+}
+
+jar.manifest.attributes('FMLCorePlugin': 'dev.nstut.questweft.refined_storage.launch.CraftPlugin',
+        'FMLCorePluginContainsFMLMod': 'true')
+tasks.withType(JavaExec).configureEach {
+    if (name == 'runClient' || name == 'runServer') {
+        systemProperty 'fml.coreMods.load', 'dev.nstut.questweft.refined_storage.launch.CraftPlugin'
+    }
+}
+
+apply from: '../gradle/release.gradle'
+
+publishing.publications.mod.pom.withXml {
+    def core = asNode().appendNode('dependencies').appendNode('dependency')
+    core.appendNode('groupId', 'dev.nstut.questweft')
+    core.appendNode('artifactId', 'questweft-forge-1.12.2')
+    core.appendNode('version', coreVersion)
+    core.appendNode('scope', 'runtime')
+}

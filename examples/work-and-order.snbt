@@ -1,0 +1,18 @@
+{
+  tasks: [
+    {
+      id: "7D1B88B100000011"
+      type: "questweft_refined_storage:internal_craft"
+      output: "minecraft:iron_nugget"
+      count: 9L
+      scope: "LINKED"
+    },
+    {
+      id: "7D1B88B100000012"
+      type: "questweft_refined_storage:completed_job"
+      output: "minecraft:iron_nugget"
+      count: 1L
+      scope: "LINKED"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+    id: "0000000000B21600"
+    group: ""
+    title: "Refined Storage orders"
+    order_index: 4
+    filename: "0000000000B21600"
+    quests: [
+        {
+            id: "0000000000B21601"
+            x: 0.0d
+            y: 0.0d
+            title: "Small change"
+            description: ["Link a Crafter with patterns for converting iron blocks to ingots and ingots to nuggets. Craft 81 nuggets through that Crafter. Each operation makes nine."]
+            tasks: [{
+                id: "0000000000B21611"
+                type: "questweft_refined_storage:internal_craft"
+                scope: "LINKED"
+                output: "minecraft:iron_nugget"
+                count: 9L
+            }]
+        }
+        {
+            id: "0000000000B21602"
+            x: 3.0d
+            y: 0.0d
+            title: "One whole order"
+            description: ["Request 81 iron nuggets as a single order. A cancelled order does not count, even if some nuggets were made."]
+            tasks: [{
+                id: "0000000000B21612"
+                type: "questweft_refined_storage:completed_job"
+                scope: "LINKED"
+                output: "minecraft:iron_nugget"
+                count: 1L
+            }]
+        }
+        {
+            id: "0000000000B21603"
+            x: 6.0d
+            y: 0.0d
+            title: "A clearer view"
+            description: ["Place the linked Crafter facing a barrel. Encode a processing pattern from one sand to one glass. Request glass, take the sand and smelt it. Return the glass through an Importer."]
+            tasks: [{
+                id: "0000000000B21613"
+                type: "questweft_refined_storage:processing_job"
+                scope: "LINKED"
+                output: "minecraft:glass"
+                count: 1L
+            }]
+        }
+        {
+            id: "0000000000B21604"
+            x: 9.0d
+            y: 0.0d
+            title: "Lava exchange"
+            description: ["Encode a processing pattern from one cobblestone to 1,000 mB of lava. Request one bucket through the Fluid Grid. Take the dispatched cobblestone and return lava through a fluid Importer. The network needs fluid storage."]
+            tasks: [{
+                id: "0000000000B21614"
+                type: "questweft_refined_storage:fluid_job"
+                scope: "LINKED"
+                output: "minecraft:lava"
+                count: 1L
+            }]
+        }
+    ]
+}

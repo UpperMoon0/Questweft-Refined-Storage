@@ -1,0 +1,36 @@
+Control, adapter at 7889e2c
+ebdf868db673b2a22233e5e08e7c14ad937b10e2997c4c28a4511ffdd2544f8d  mods/KDvYkUg3.jar
+623fc574f0227fec6cc9e26c3879a605f9b4499c0078ff085291901a5495a6ac  mods/ftb-library-237167.jar
+3f6a674ac0d8678fd0b127e6930199f32848fe47d1689e44c72976bfb24c7385  mods/ftb-quests-289412.jar
+cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b  mods/item-filters-309674.jar
+6d34c21617f14c4c963ebcf2e22bbc9d69e99f5c4447c08fc200be07778a0401  mods/questweft-forge-1.12.2-0.0.1.jar
+e37a609e3d7f5c9720e6542556a532919ed247b44816dd2762d8d38139482398  mods/questweft_refined_storage-forge-1.12.2-0.0.1.jar
+cb5df915a136c5b5538952a2d09a82d64062aad66a0722347701a7400601660e  mods/trial.jar
+[19:39:38] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:read:55]: TRIAL chapter task=007b2003 {filter:"refinedstorage:storage_disk@1",duration:100,corners:"",comparison:"MINIMUM",scope:"SINGLE",grace:0,aggregation:"SUM",threshold:2L,radius:16,dimension:""}
+java.lang.AssertionError: disks invalid minecraft:diamond returned 0
+
+After validating the local drive filter
+ebdf868db673b2a22233e5e08e7c14ad937b10e2997c4c28a4511ffdd2544f8d  mods/KDvYkUg3.jar
+623fc574f0227fec6cc9e26c3879a605f9b4499c0078ff085291901a5495a6ac  mods/ftb-library-237167.jar
+3f6a674ac0d8678fd0b127e6930199f32848fe47d1689e44c72976bfb24c7385  mods/ftb-quests-289412.jar
+cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b  mods/item-filters-309674.jar
+6d34c21617f14c4c963ebcf2e22bbc9d69e99f5c4447c08fc200be07778a0401  mods/questweft-forge-1.12.2-0.0.1.jar
+b9bee66287c130779b6e6fc0359a1730bbc399bb3b17120a40a34e32ec9f1e99  mods/questweft_refined_storage-forge-1.12.2-0.0.1.jar
+cb5df915a136c5b5538952a2d09a82d64062aad66a0722347701a7400601660e  mods/trial.jar
+[19:38:25] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:read:55]: TRIAL chapter task=007b2003 {filter:"refinedstorage:storage_disk@1",duration:100,corners:"",comparison:"MINIMUM",scope:"SINGLE",grace:0,aggregation:"SUM",threshold:2L,radius:16,dimension:""}
+[19:38:25] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspect:124]: TRIAL filter=disks rejected=5 validAbsent=0
+[19:38:25] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspect:124]: TRIAL filter=disk_capacity rejected=5 validAbsent=0
+[19:38:25] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspect:124]: TRIAL filter=disk_used rejected=5 validAbsent=0
+[19:38:25] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspect:124]: TRIAL filter=disk_percent rejected=5 validAbsent=-1
+[19:38:25] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspect:124]: TRIAL filter=network_disks rejected=5 validAbsent=0
+[19:38:25] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspect:124]: TRIAL filter=network_disk_capacity rejected=5 validAbsent=0
+[19:38:25] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspect:124]: TRIAL filter=network_disk_used rejected=5 validAbsent=0
+[19:38:25] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspect:124]: TRIAL filter=network_disk_percent rejected=5 validAbsent=-1
+[19:38:25] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspect:130]: TRIAL disks=2 capacity=8000
+[19:38:38] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:verify:142]: TRIAL tick=400 output=0 stock=9 importedTicks=180 exportedTicks=0
+[19:38:41] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:verify:142]: TRIAL tick=470 output=61 stock=9 importedTicks=180 exportedTicks=0
+[19:38:48] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:verify:142]: TRIAL tick=600 output=64 stock=6 importedTicks=180 exportedTicks=60
+[19:38:58] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:verify:142]: TRIAL tick=800 output=70 stock=0 importedTicks=180 exportedTicks=180
+[19:39:10] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:verify:142]: TRIAL tick=1050 output=70 stock=0 importedTicks=260 exportedTicks=260
+[19:39:14] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:verify:142]: TRIAL tick=1120 output=70 stock=0 importedTicks=260 exportedTicks=260
+[19:39:14] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:196]: TRIAL PASS

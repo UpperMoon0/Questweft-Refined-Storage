@@ -1,0 +1,26 @@
+// All five Gradle entry points resolve Core independently of any sibling checkout.
+ext.coreVersion = (findProperty('core_version') ?: '0.0.1').toString()
+if (!(coreVersion ==~ /[0-9]+\.[0-9]+\.[0-9]+(?:[-.][A-Za-z0-9_.-]+)?/) ||
+        coreVersion.endsWith('-SNAPSHOT') || coreVersion.contains('_mapped_')) {
+    throw new GradleException('core_version must be an exact release or candidate version')
+}
+def coreGroup = 'dev.nstut.questweft'
+def coreModule = "questweft-${projectDir.name}"
+def origin = uri(findProperty('questweftMaven') ?: 'https://nstut.cloud/maven')
+if (origin.scheme != 'file' && origin.toString() != 'https://nstut.cloud/maven') {
+    throw new GradleException('questweftMaven must be the public Maven origin or a staged file repository')
+}
+
+// Gradle 5 lacks exclusiveContent. Exclude the original GAV from every other
+// repository, leaving ForgeGradle free to serve its synthetic mapped version.
+def coreRepository = repositories.maven {
+    name = 'QuestweftCore'
+    url = origin
+    content { includeVersion coreGroup, coreModule, coreVersion }
+    metadataSources { mavenPom() }
+}
+repositories.withType(MavenArtifactRepository).all { repo ->
+    if (repo != coreRepository) {
+        repo.content { excludeVersion coreGroup, coreModule, coreVersion }
+    }
+}

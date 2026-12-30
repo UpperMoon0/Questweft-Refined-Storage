@@ -1,0 +1,110 @@
+{
+	id: "0000000000B22600"
+	group: ""
+	order_index: 0
+	filename: "0000000000B22600"
+	default_quest_shape: ""
+	default_hide_dependency_lines: false
+	quests: [{
+		x: 0.0d
+		y: 0.0d
+		id: "0000000000B22601"
+		tasks: [
+			{
+				id: "0000000000B22610"
+				type: "questweft_refined_storage:processing_job"
+				scope: "SINGLE"
+				aggregation: "SUM"
+				dimension: ""
+				radius: 16
+				corners: ""
+				renew: false
+				window: 0
+				sustain: 0
+				batches: 1
+				consecutive: false
+				best: false
+				recipe: "questweft_refined_storage:pattern/f77ab904-4060-3988-a336-cb783a389d95"
+				input: ""
+				output: "minecraft:glass"
+				count: 128L
+			}
+			{
+				id: "0000000000B22611"
+				type: "questweft_refined_storage:processing_job"
+				scope: "SINGLE"
+				aggregation: "SUM"
+				dimension: ""
+				radius: 16
+				corners: ""
+				renew: false
+				window: 0
+				sustain: 0
+				batches: 1
+				consecutive: false
+				best: false
+				recipe: "questweft_refined_storage:pattern/685911d0-3f84-315f-809c-d5341790b855"
+				input: ""
+				output: "minecraft:glass"
+				count: 128L
+			}
+			{
+				id: "0000000000B22612"
+				type: "questweft_refined_storage:fluid_job"
+				scope: "SINGLE"
+				aggregation: "SUM"
+				dimension: ""
+				radius: 16
+				corners: ""
+				renew: false
+				window: 0
+				sustain: 0
+				batches: 1
+				consecutive: false
+				best: false
+				recipe: "questweft_refined_storage:pattern/dd81abfa-3c3c-3ba0-8b46-66ffba52eec1"
+				input: ""
+				output: "minecraft:lava"
+				count: 128L
+			}
+			{
+				id: "0000000000B22613"
+				type: "questweft_refined_storage:processing_job"
+				scope: "SINGLE"
+				aggregation: "SUM"
+				dimension: ""
+				radius: 16
+				corners: ""
+				renew: false
+				window: 0
+				sustain: 0
+				batches: 1
+				consecutive: false
+				best: false
+				recipe: ""
+				input: ""
+				output: "minecraft:glass"
+				count: 128L
+			}
+			{
+				id: "0000000000B22614"
+				type: "questweft_refined_storage:fluid_job"
+				scope: "SINGLE"
+				aggregation: "SUM"
+				dimension: ""
+				radius: 16
+				corners: ""
+				renew: false
+				window: 0
+				sustain: 0
+				batches: 1
+				consecutive: false
+				best: false
+				recipe: "questweft_refined_storage:pattern/f77ab904-4060-3988-a336-cb783a389d95"
+				input: ""
+				output: "minecraft:lava"
+				count: 128L
+			}
+		]
+	}]
+}

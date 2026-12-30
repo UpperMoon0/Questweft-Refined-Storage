@@ -1,0 +1,17 @@
+{
+  x: 0.0d,
+  y: 0.0d,
+  tasks: [
+    {
+      uid: "61500011",
+      type: "questweft_refined_storage:item_stock",
+      scope: "LINKED",
+      aggregation: "SUM",
+      filter: "minecraft:iron_ingot",
+      comparison: "MINIMUM",
+      threshold: 64L,
+      duration: 100,
+      grace: 0
+    }
+  ]
+}

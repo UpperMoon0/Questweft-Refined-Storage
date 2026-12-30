@@ -1,0 +1,19 @@
+[04:18:51] [Render thread/INFO] [minecraft/ConnectingScreen]: Connecting to 127.0.0.1, 25737
+[04:18:56] [Netty Epoll Client IO #0/INFO] [ne.mi.fm.ne.NetworkHooks/]: Connected to a modded server.
+[04:17:24] [main/ERROR] [minecraft/DimensionGeneratorSettings]: Not a registry ops
+[04:18:56] [Server thread/INFO] [minecraft/PlayerList]: WeftA[/127.0.0.1:51442] logged in with entity id 1 at (7.5, 4.0, -63.5)
+[04:18:56] [Server thread/INFO] [minecraft/DedicatedServer]: WeftA joined the game
+[04:19:09] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.WirelessProbe:expect:33]: WIRELESS ae2 tick=220 player=7bbdb0b1-1967-335b-be5d-3c1a10fe3328 menu=PlayerContainer active=0 other=0
+[04:19:09] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.WirelessProbe:run:74]: WIRELESS ae2 opened=appeng.container.me.items.WirelessTermContainer
+[04:19:10] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.WirelessProbe:expect:33]: WIRELESS ae2 tick=240 player=7bbdb0b1-1967-335b-be5d-3c1a10fe3328 menu=WirelessTermContainer active=1 other=0
+[04:19:11] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.WirelessProbe:expect:33]: WIRELESS ae2 tick=260 player=7bbdb0b1-1967-335b-be5d-3c1a10fe3328 menu=WirelessTermContainer active=1 other=0
+[04:19:12] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.WirelessProbe:expect:33]: WIRELESS ae2 tick=280 player=7bbdb0b1-1967-335b-be5d-3c1a10fe3328 menu=PlayerContainer active=0 other=0
+[04:19:12] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.WirelessProbe:run:80]: WIRELESS ae2 PASS
+[04:19:13] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.WirelessProbe:expect:33]: WIRELESS refined_storage tick=310 player=7bbdb0b1-1967-335b-be5d-3c1a10fe3328 menu=PlayerContainer active=0 other=0
+[04:19:14] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.WirelessProbe:run:68]: WIRELESS refined_storage opened=com.refinedmods.refinedstorage.container.GridContainer
+[04:19:14] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.WirelessProbe:expect:33]: WIRELESS refined_storage tick=330 player=7bbdb0b1-1967-335b-be5d-3c1a10fe3328 menu=GridContainer active=1 other=0
+[04:19:15] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.WirelessProbe:expect:33]: WIRELESS refined_storage tick=350 player=7bbdb0b1-1967-335b-be5d-3c1a10fe3328 menu=GridContainer active=1 other=0
+[04:19:16] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.WirelessProbe:expect:33]: WIRELESS refined_storage tick=370 player=7bbdb0b1-1967-335b-be5d-3c1a10fe3328 menu=PlayerContainer active=0 other=0
+[04:19:16] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.WirelessProbe:run:74]: WIRELESS refined_storage PASS
+[04:19:18] [Server thread/INFO] [minecraft/DedicatedServer]: Saved the game
+[04:19:18] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
