@@ -2,6 +2,8 @@
 
 ## 0.0.1 · Unreleased
 
+- Forge 1.20.1 adds external orders, internal unit counts, network disk totals, fluid traffic and controller energy use. Check the [Core API requirement](docs/acceptance.md) before upgrading.
+
 - Both NeoForge targets now count completed external item and fluid orders separately from internal work. Network disk totals count shared disk backings once.
 
 - Documented Forge 1.16.5 external item and fluid orders, network disk totals, wireless sessions, fluid transfers and FE debits.

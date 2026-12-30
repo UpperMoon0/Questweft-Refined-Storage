@@ -12,16 +12,22 @@ Each column represents one loader build. See [dependency pins and testing status
 | `jobs`, `internal_craft` | Yes | Yes | Yes | Yes | Yes |
 | `imported_items`, `exported_items` | Yes | Yes | Yes | Yes | Yes |
 | `completed_job` | Yes | Yes | Yes | Yes | Yes |
-| `network_disks`, `network_disk_capacity`, `network_disk_used`, `network_disk_percent` | Yes | Yes | No | Yes | Yes |
-| `imported_fluid`, `exported_fluid` | No | No | No | Yes | Yes |
+| `network_disks`, `network_disk_capacity`, `network_disk_used`, `network_disk_percent` | Yes | Yes | Yes | Yes | Yes |
+| `imported_fluid`, `exported_fluid` | No | No | Yes | Yes | Yes |
 | `consumption` | No | Yes | No | Yes | Yes |
 | `imported_fluids`, `exported_fluids`, `processing_job`, `fluid_job`, `wireless_users` | No | Yes | No | No | No |
 | `completed_external_job`, `completed_fluid_job` | No | No | No | Yes | Yes |
-| Total | 27 | 33 | 23 | 32 | 32 |
+| `internal_units`, `processing_order`, `fluid_jobs`, `fluid_order` | No | No | Yes | No | No |
+| `external_targets`, `consumed_energy`, `wireless_clients` | No | No | Yes | No | No |
+| Total | 27 | 33 | 36 | 32 | 32 |
+
+The table counts task IDs in the source. The [Forge 1.20.1 trial](evidence/1.20.1/README.md) used a staged Core with `Processing.registerFluidJobs`. Confirm that API exists in the matching Core before installing. Preview binaries can share version 0.0.1 and differ in API support.
+
+Link the Forge 1.20.1 crafter for order and output tasks. One internal operation yielding nine nuggets counts once for `internal_craft` and nine times for `internal_units`. An external fluid request for one bucket fulfilled in two partial returns gives one `fluid_jobs` and 1,000 mB of `fluid_order` on completion. Manual returns can satisfy external orders. Filter a terminal order by `questweft_refined_storage:pattern/<uuid>` to match its encoded layout including slot order and NBT. This identifier uses the name UUID of the tag’s UTF-8 SNBT and does not identify a machine recipe.
 
 For the NeoForge [1.21.1](../neoforge-1.21.1/examples/orders.snbt) and [26.1.2](../neoforge-26.1.2/examples/orders.json5) examples, link the autocrafter that owns the external pattern and set the output registry ID. One completed order counts once, regardless of quantity. Manual returns can qualify. Missing evidence after a reload, incomplete returns and cancellation give no credit. Keep `completed_job` for internal roots.
 
-On [Forge 1.16.5](evidence/1.16.5/README.md), leave the fluid traffic filter empty. Import measures source drains and export measures accepted fills. The 20 completed ticks include recirculated fluid. The trial moved 1,000 mB and circulated another 300 mB, recording 1,300 mB in each direction. For NeoForge use the singular IDs `imported_fluid` and `exported_fluid`.
+On [Forge 1.16.5](evidence/1.16.5/README.md), leave the fluid traffic filter empty. Import measures source drains and export measures accepted fills. The 20 completed ticks include recirculated fluid. The trial moved 1,000 mB and circulated another 300 mB, recording 1,300 mB in each direction. For Forge 1.20.1 and NeoForge use the singular IDs `imported_fluid` and `exported_fluid`.
 
 For fluid and FE examples see [NeoForge 1.21.1](../neoforge-1.21.1/NETWORK.md) and [NeoForge 26.1.2](../neoforge-26.1.2/NETWORK.md). The fluid tests used controlled endpoints. Test your own tanks separately.
 

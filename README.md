@@ -97,7 +97,21 @@ Link an active network endpoint and leave the filter empty. Use a minimum of 100
 
 Link the autocrafter. The requested root pattern must be external, every iteration must be sent and received, and outputs and staging buffers must clear. A manual return can complete the order. To prove production, measure the machine directly. RS omits completed external stages from snapshots. If a reload loses that evidence before the order finishes, the task gives no credit. See [1.21.1](neoforge-1.21.1/NETWORK.md) and [26.1.2](neoforge-26.1.2/NETWORK.md).
 
-### Network disk totals on Forge 1.12.2, Forge 1.16.5 and NeoForge
+### Forge 1.20.1 orders and activity
+
+| Task | What counts |
+|---|---|
+| `internal_units` | Items produced by committed internal crafts |
+| `processing_order` | Completed external item orders |
+| `fluid_jobs` | Completed fluid orders |
+| `fluid_order` | Requested volume of completed fluid orders (mB) |
+| `external_targets` | Distinct loaded block entity positions facing active external storage nodes |
+| `consumed_energy` | Controller energy debited over the last 20 complete ticks (FE) |
+| `wireless_clients` | Online players with an open network item session |
+
+This port also uses `imported_fluid` and `exported_fluid` for gross mB in 20 completed ticks. Use an empty filter. Two nodes facing one barrel count as one target. Separate proxies for the same storage can still have distinct positions. See the [trial and Core requirements](docs/acceptance.md).
+
+### Network disk totals across all five ports
 
 | Task ID | Measurement across active drives of one network |
 |---|---|
@@ -107,6 +121,8 @@ Link the autocrafter. The requested root pattern must be external, every iterati
 | `network_disk_percent` | Total contents divided by total capacity, rounded down to whole percent |
 
 Link the controller or an active node. Choose one disk tier. A repeated UUID counts once, conflicting readings invalidate the sample and zero capacity has no percentage. See the [legacy chapter and limits](forge-1.12.2/README.md#network-disks) and [server trial](docs/evidence/1.12.2/traffic.md).
+
+On Forge 1.20.1, network selectors accept an optional NBT subset, for example `refinedstorage:1k_storage_disk{Factory:1b}`. Local disk tasks still take an item ID.
 
 On NeoForge, bind a powered network endpoint and select the exact disk item, for example `refinedstorage:1k_storage_disk`. Active drives sharing a backing count that backing once. An unlimited disk reports usage but has no capacity or percentage reading. Disk item IDs cannot constrain arbitrary components.
 
