@@ -25,6 +25,7 @@ public final class LegacyMetrics {
 
     public LegacyMetrics() {
         FMLJavaModLoadingContext.get().getModEventBus().addListener(this::setup);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(PatternKey::commands);
     }
 
     private void setup(FMLCommonSetupEvent event) {
@@ -44,6 +45,8 @@ public final class LegacyMetrics {
             Item item = ForgeRegistries.ITEMS.containsKey(new ResourceLocation(filter))
                     ? ForgeRegistries.ITEMS.getValue(new ResourceLocation(filter)) : null;
             if (item == null) return Metrics.unavailable(Failure.FILTER);
+            if (SAMPLES.get(net, tile.getLevel().getGameTime(), "item_backings",
+                    () -> scanTargets(net, 0)) < 0) return Metrics.unavailable(Failure.STRUCTURE);
             ItemStack query = new ItemStack(item);
             return net.getItemStorageCache().getList().getCount(query);
         }, LegacyMetrics::network);
@@ -54,10 +57,13 @@ public final class LegacyMetrics {
             net.minecraft.fluid.Fluid fluid = ForgeRegistries.FLUIDS.containsKey(new ResourceLocation(filter))
                     ? ForgeRegistries.FLUIDS.getValue(new ResourceLocation(filter)) : null;
             if (fluid == null) return Metrics.unavailable(Failure.FILTER);
+            if (SAMPLES.get(net, tile.getLevel().getGameTime(), "fluid_backings",
+                    () -> scanTargets(net, 1)) < 0) return Metrics.unavailable(Failure.STRUCTURE);
             FluidStack query = new FluidStack(fluid, 1);
             return net.getFluidStorageCache().getList().getCount(query);
         }, LegacyMetrics::network);
         shared("controller", n -> 1);
+        shared("external_targets", LegacyMetrics::externalTargets);
         shared("wireless_users", n -> n.getWorld().getServer().getPlayerList().getPlayers().stream()
                 .filter(player -> n.getNetworkItemManager().getItem(player) != null).count());
         shared("wireless", n -> count(n, "wireless_transmitter"));
@@ -110,6 +116,49 @@ public final class LegacyMetrics {
         }, LegacyMetrics::network);
     }
 
+    // Identify loaded endpoints by the actual block entity. Wrappers and bus faces can differ.
+    static long externalTargets(INetwork network) {
+        return scanTargets(network, -1);
+    }
+
+    // The upstream stock list is already aggregated. Once two live views of the
+    // same kind share a target, subtracting a guessed amount could also overcredit
+    // maximum or exact goals. Mark that stock unavailable until the alias is gone.
+    private static long scanTargets(INetwork network, int kind) {
+        java.util.Set<TileEntity> targets = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        java.util.Set<java.util.UUID> disks = new java.util.HashSet<>();
+        for (com.refinedmods.refinedstorage.api.network.INetworkNodeGraphEntry entry : network.getNodeGraph().all()) {
+            INetworkNode node = entry.getNode();
+            if (kind >= 0 && node instanceof DiskDriveNetworkNode && node.getNetwork() == network && node.isActive()) {
+                DiskDriveNetworkNode drive = (DiskDriveNetworkNode)node;
+                for (int slot = 0; slot < drive.getDisks().getSlots(); slot++) {
+                    IStorageDisk<?> disk = kind == 0 ? drive.getItemDisks()[slot] : drive.getFluidDisks()[slot];
+                    if (disk == null) continue;
+                    ItemStack stack = drive.getDisks().getStackInSlot(slot);
+                    if (!(stack.getItem() instanceof com.refinedmods.refinedstorage.api.storage.disk.IStorageDiskProvider))
+                        return -1;
+                    java.util.UUID id = ((com.refinedmods.refinedstorage.api.storage.disk.IStorageDiskProvider)
+                            stack.getItem()).getId(stack);
+                    if (id == null || !disks.add(id)) return -1;
+                }
+            }
+            if (!(node instanceof com.refinedmods.refinedstorage.apiimpl.network.node.ExternalStorageNetworkNode)
+                    || node.getNetwork() != network || !node.isActive() || !(node.getWorld() instanceof ServerWorld)) continue;
+            ServerWorld world = (ServerWorld)node.getWorld();
+            if (kind >= 0 && ((com.refinedmods.refinedstorage.apiimpl.network.node.ExternalStorageNetworkNode)
+                    node).getType() != kind) continue;
+            net.minecraft.util.Direction side =
+                    ((com.refinedmods.refinedstorage.apiimpl.network.node.ExternalStorageNetworkNode)node).getDirection();
+            if (side == null) continue;
+            net.minecraft.util.math.BlockPos pos = node.getPos().relative(side);
+            net.minecraft.world.chunk.Chunk chunk = world.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+            if (chunk == null) continue;
+            TileEntity target = chunk.getBlockEntity(pos);
+            if (target != null && !target.isRemoved() && !targets.add(target) && kind >= 0) return -1;
+        }
+        return targets.size();
+    }
+
     private static long count(INetwork net, String path) {
         return net.getNodeGraph().all().stream().map(entry -> entry.getNode())
                 .filter(node -> node.getNetwork() == net && node.isActive())
@@ -135,16 +184,18 @@ public final class LegacyMetrics {
 
     private static long diskTotals(Iterable<DiskDriveNetworkNode> drives, String filter, String metric) {
 
-        if (!StockFilter.item(filter)) return Metrics.unavailable(Failure.FILTER);
-        ResourceLocation id = new ResourceLocation(filter);
-        if (!ForgeRegistries.ITEMS.containsKey(id)) return Metrics.unavailable(Failure.FILTER);
-        Item type = ForgeRegistries.ITEMS.getValue(id);
-        if (!(type instanceof com.refinedmods.refinedstorage.api.storage.disk.IStorageDiskProvider))
+        MediumFilter selector = MediumFilter.parse(filter);
+        if (selector == null || !(selector.item instanceof com.refinedmods.refinedstorage.api.storage.disk.IStorageDiskProvider))
             return Metrics.unavailable(Failure.FILTER);
+        java.util.Set<java.util.UUID> seen = new java.util.HashSet<>();
         long installed = 0, used = 0, capacity = 0;
         for (DiskDriveNetworkNode drive : drives) for (int slot = 0; slot < drive.getDisks().getSlots(); slot++) {
             ItemStack stack = drive.getDisks().getStackInSlot(slot);
-            if (stack.isEmpty() || stack.getItem() != type) continue;
+            if (stack.isEmpty() || !selector.matches(stack)) continue;
+            java.util.UUID diskId = ((com.refinedmods.refinedstorage.api.storage.disk.IStorageDiskProvider)
+                    stack.getItem()).getId(stack);
+            if (diskId == null) return -1;
+            if (!seen.add(diskId)) continue;
             IStorageDisk<?> disk = drive.getItemDisks()[slot];
             if (disk == null) disk = drive.getFluidDisks()[slot];
             if (disk == null) return -1;
@@ -159,7 +210,11 @@ public final class LegacyMetrics {
     }
 
     private static INetwork network(TileEntity tile) {
-        if (!(tile.getLevel() instanceof ServerWorld) || !(tile instanceof INetworkNodeProxy)) return null;
+        if (!(tile instanceof INetworkNodeProxy) || tile.isRemoved() || !(tile.getLevel() instanceof ServerWorld)) return null;
+        net.minecraft.util.math.BlockPos pos = tile.getBlockPos();
+        net.minecraft.world.chunk.Chunk chunk = ((ServerWorld)tile.getLevel()).getChunkSource()
+                .getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        if (chunk == null || chunk.getBlockEntity(pos) != tile) return Metrics.absent(Failure.NETWORK);
         ServerWorld world = (ServerWorld)tile.getLevel();
         INetwork net = API.instance().getNetworkManager(world).getNetwork(tile.getBlockPos());
         if (net == null) {

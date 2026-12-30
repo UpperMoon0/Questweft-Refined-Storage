@@ -10,7 +10,7 @@ final class ProviderRules {
         EditorRules.flag("questweft_refined_storage:online");
         EditorRules.flag("questweft_refined_storage:controller");
         for (String metric : new String[]{"online", "power", "power_capacity", "imported_items", "exported_items",
-                "wireless", "imported_fluids", "exported_fluids", "consumption", "wireless_users", "devices", "controller", "external", "crafters", "importers", "exporters", "demand"})
+                "wireless", "imported_fluids", "exported_fluids", "consumption", "wireless_users", "external_targets", "devices", "controller", "external", "crafters", "importers", "exporters", "demand"})
             EditorRules.noFilter("questweft_refined_storage:" + metric);
         for (String metric : new String[]{"item_stock", "patterns", "jobs"})
             EditorRules.register("questweft_refined_storage:" + metric, EditorRules.Kind.ITEM, !metric.equals("item_stock"), false,

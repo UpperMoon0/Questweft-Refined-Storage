@@ -5,6 +5,7 @@ import com.refinedmods.refinedstorage.api.network.node.INetworkNode;
 import com.refinedmods.refinedstorage.api.autocrafting.ICraftingPatternContainer;
 import com.refinedmods.refinedstorage.apiimpl.autocrafting.task.v6.CraftingTask;
 import dev.nstut.questweft.api.Processing;
+import dev.nstut.questweft.refined_storage.PatternKey;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.server.ServerWorld;
 import org.spongepowered.asm.mixin.*;
@@ -45,14 +46,14 @@ abstract class OrderCompletion {
         if (!source.isActive()) return;
         if (output != null && !output.isEmpty()) {
             String id = task.getPattern().isProcessing() ? "processing_job" : "completed_job";
-            Processing.record(machine, "questweft_refined_storage:" + id, task, null, ItemStack.EMPTY, output);
+            Processing.record(machine, "questweft_refined_storage:" + id, task, PatternKey.of(task.getPattern().getStack()), ItemStack.EMPTY, output);
         } else {
             net.minecraftforge.fluids.FluidStack fluid = task.getRequested().getFluid();
             if (fluid == null || fluid.isEmpty()) return;
             net.minecraft.util.ResourceLocation key = net.minecraftforge.registries.ForgeRegistries.FLUIDS.getKey(fluid.getFluid());
             if (key != null) dev.nstut.questweft.ProcessingTask.quantity(machine,
                     new net.minecraft.util.ResourceLocation("questweft_refined_storage:fluid_job"),
-                    task, null, ItemStack.EMPTY, ItemStack.EMPTY, key.toString(), 1);
+                    task, PatternKey.of(task.getPattern().getStack()), ItemStack.EMPTY, ItemStack.EMPTY, key.toString(), 1);
         }
     }
 }

@@ -6,6 +6,7 @@ import com.refinedmods.refinedstorage.api.network.node.INetworkNode;
 import com.refinedmods.refinedstorage.api.storage.disk.IStorageDisk;
 import com.refinedmods.refinedstorage.apiimpl.autocrafting.task.v6.node.*;
 import dev.nstut.questweft.api.Processing;
+import dev.nstut.questweft.refined_storage.PatternKey;
 import net.minecraft.world.server.ServerWorld;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
@@ -57,7 +58,7 @@ abstract class InternalCraft {
         for (ItemStack input : consumed) {
             if (!input.isEmpty()) {
                 Processing.record(machine, "questweft_refined_storage:internal_craft",
-                        consumed, null, input, output);
+                        consumed, PatternKey.of(((CraftingNode)(Object)this).getPattern().getStack()), input, output);
                 return;
             }
         }

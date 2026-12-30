@@ -2,7 +2,7 @@
 
 The [dedicated-server log](storage.log.txt) records the run alongside the [loaded mod hashes](mods.sha256). The two adapter jars in that list include disposable fixtures. Keep those jars away from production worlds. The normal build excludes the acceptance source set.
 
-Tested the changes in this evidence commit against Forge module base `27cf5f1`. The regular Forge build and 12 tests passed, including the ASM checks of pinned call descriptors and counts.
+Tested the changes in this evidence commit against Forge module base `050bacd`. The regular Forge build and 13 tests passed, including the ASM checks of pinned call descriptors and counts.
 
 ## Results for issues 2 and 3
 
@@ -22,7 +22,7 @@ In [ProcessingNode](https://github.com/refinedmods/refinedstorage/blob/ce027b13c
 
 For the callback eligibility review, the pinned [1.9.18 CraftingTask.update](https://github.com/refinedmods/refinedstorage/blob/ce027b13c7c143368c325d37a60fcfd592c51166/src/main/java/com/refinedmods/refinedstorage/apiimpl/autocrafting/task/v6/CraftingTask.java#L165-L196) handles work nodes and final storage drain on separate calls. The nonempty branch invokes node updates and returns false after removal. [OrderContractTest](../../../forge-1.16.5/src/test/java/dev/nstut/questweft/refined_storage/OrderContractTest.java) checks that sequence against the installed dependency. The empty branch can return true once the buffers drain. The internal recipe and completed order are therefore distinct operations. The order hook selects one notification for an internal item, external item or fluid request. It cannot emit two of those for one order.
 
-This run did not exercise an occupied wireless session, disk NBT matching, live crafter replacement, external storage identity or multiple proxies. [Earlier restart evidence](https://github.com/UpperMoon0/Questweft/blob/8e92c79/docs/evidence/1.16.5/storage/README.md) covers process restarts.
+The [live wireless session](wireless/README.md) used a separate client run. Remaining coverage includes live crafter replacement, automatic reconnection and hidden remote backing stores. [Earlier restart evidence](https://github.com/UpperMoon0/Questweft/blob/8e92c79/docs/evidence/1.16.5/storage/README.md) covers process restarts.
 
 ## Physical transfers
 
@@ -38,6 +38,15 @@ Craft a Quest Linker with a compass, iron ingot and redstone. Use it on your own
 
 The [saved chapter](0000000000B21600.snbt) and [team ledger](00000000-0000-0010-0000-000000000003.snbt) came from the dedicated test with these exact chapter IDs. The test created its own deterministic team and drove requests using the upstream server API. It did not test every GUI step. The paired negative control team received zero progress.
 
+
+## Shared barrel and medium identity
+
+The two adapters share a barrel five blocks east and 24 above world spawn. AE2 storage buses face it from east and west. Refined Storage nodes face it from north and south. Both networks reported two active connections throughout. Each `external_targets` reading was one at tick 100, zero at 160 after removal and one at 210 after replacement. When both local item views pointed at that barrel the registered `item_stock` probe reported `STRUCTURE` unavailable, preventing a potentially doubled upstream cache from passing a goal. This covers direct loaded block entities. It does not establish identity across remote bridges.
+
+Mounting a third stack with a copied disk UUID retained two unique 1k disks and 2,000 capacity. Stock was unavailable. One custom tier matched and another returned zero. Stone, an unknown ID, malformed syntax and invalid SNBT gave `FILTER`. Removing a physical drive reduced two disks to one. Replacing it and remounting its original disk restored two. The stale tile stayed unavailable.
+
+A deterministic fake player ran `/questweft pattern` with an empty hand and with the encoded glass pattern. The command returned zero then one. Matching the encoded patterns yielded one nugget order, ten nugget operations, one glass order and one lava order. Using the lava key for glass gave zero. The NBT key test independently checks compound order, list order and numeric types. The command test covers server execution only.
+
 ## Reproduce
 
 To verify the recorded results from this adapter root, run `python3 tools/forge-1.16.5/audit.py`.
@@ -52,4 +61,4 @@ bash gradlew -p "$work/test/forge-1.16.5" --max-workers=2 -Porg.gradle.java.inst
 
 The [staging tool](../../../tools/forge-1.16.5/storage.py) copies the module into a new directory, swaps the development-client launcher for a dedicated-server world tick subscriber and positions the fixture near spawn. See [LegacyFactoryTest](../../../forge-1.16.5/src/acceptance/java/dev/nstut/questweft/refined_storage/LegacyFactoryTest.java) for the tick sequence.
 
-Repeat the same step in the sibling adapter and put both disposable adapter jars from their `test/forge-1.16.5/build/libs` directories on a fresh Forge 36.2.42 server with the dependencies listed in the hash file. Use a fresh disposable flat world, seed 1048576, view distance 3, spawn protection 0, structures disabled, offline mode and loopback only. Copy both example chapters to the server as described above. Start with `-Dquestweft.verifyExample=true`, Java 8, two active processors, a 2 GiB heap and nogui. No player joins. The fixture uses distinct deterministic test teams. Require all six `EXAMPLE` lines across the two adapters, `QUESTWEFT_AE2_16_OK` and `QUESTWEFT_REFINED_STORAGE_16_OK`, then issue `save-all flush` and `stop`. Do not reuse this world or distribute the instrumented jars.
+Repeat the same step in the sibling adapter and put both disposable adapter jars from their `test/forge-1.16.5/build/libs` directories on a fresh Forge 36.2.42 server with the dependencies listed in the hash file. Use a fresh disposable flat world, seed 1048576, view distance 3, spawn protection 0, structures disabled, offline mode and loopback only. Set `generator-settings={"biome":"minecraft:plains","layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}],"structures":{"structures":{}}}`. Copy both example chapters to the server as described above. Start with `-Dquestweft.verifyExample=true`, Java 8, two active processors, a 1,100 MiB heap and nogui. No player joins. The fixture uses distinct deterministic test teams. Require all six `EXAMPLE` lines across the two adapters, `QUESTWEFT_AE2_16_OK` and `QUESTWEFT_REFINED_STORAGE_16_OK`, then issue `save-all flush` and `stop`. Do not reuse this world or distribute the instrumented jars.

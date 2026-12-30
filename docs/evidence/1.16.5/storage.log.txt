@@ -1,19 +1,30 @@
-[03:49:13] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:117]: Starting factory BlockPos{x=12, y=16, z=-64}
-[03:49:18] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:234]: QUESTWEFT_RS_16_RETRY partial=1
-[03:49:18] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:249]: QUESTWEFT_RS_16_ACTIVE_ORDER_RESTORED
-[03:49:19] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:165]: RS_DISKS tick=120 connected=2
-[03:49:20] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:159]: RS_ENERGY actual=320 controller=320
-[03:49:21] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:165]: RS_DISKS tick=155 connected=0
-[03:49:22] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:165]: RS_DISKS tick=175 connected=2
-[03:49:23] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:checkRsFaces:380]: QUESTWEFT_RS_FACE_16_OK
-[03:49:27] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:188]: RS_FLUID tick=292 input=1300 output=1300
-[03:49:28] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:188]: RS_FLUID tick=312 input=0 output=0
-[03:49:38] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:283]: RS_EXTERNAL supplied=1 job=1 manufactured=0
-[03:49:43] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:302]: RS_FLUID_JOB supplied=400+600 job=1 other=0
-[03:49:43] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:303]: QUESTWEFT_REFINED_STORAGE_16_OK
-[03:49:43] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:verifyExample:390]: EXAMPLE 0000000000B21611 internal_craft progress=9 other=0
-[03:49:43] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:verifyExample:390]: EXAMPLE 0000000000B21612 completed_job progress=1 other=0
-[03:49:43] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:verifyExample:390]: EXAMPLE 0000000000B21613 processing_job progress=1 other=0
-[03:49:43] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:verifyExample:390]: EXAMPLE 0000000000B21614 fluid_job progress=1 other=0
-[03:49:45] [Server thread/INFO] [minecraft/DedicatedServer]: Saved the game
-[03:49:45] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[04:29:53] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:162]: Starting factory BlockPos{x=12, y=16, z=-64}
+[04:29:54] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:205]: RS_PATTERN_COMMAND empty=0 encoded=1
+[04:29:54] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:206]: RS_KEYS nugget=questweft_refined_storage:pattern/7fd6798d-c5fa-331d-94ae-9b015d7b95a5 glass=questweft_refined_storage:pattern/f77ab904-4060-3988-a336-cb783a389d95 lava=questweft_refined_storage:pattern/dd81abfa-3c3c-3ba0-8b46-66ffba52eec1
+[04:29:58] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:externalTargets:138]: RS_TARGETS tick=100 buses=2 targets=1
+[04:29:58] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:externalTargets:145]: RS_AMBIGUOUS tick=100 item_stock=unavailable
+[04:29:58] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:340]: QUESTWEFT_RS_16_RETRY partial=1
+[04:29:59] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:355]: QUESTWEFT_RS_16_ACTIVE_ORDER_RESTORED
+[04:29:59] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:230]: RS_DISKS tick=120 connected=2
+[04:29:59] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:251]: RS_ALIAS slots=3 unique=2 capacity=2000 matched=1 mismatch=0 invalid=4
+[04:30:00] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:224]: RS_ENERGY actual=320 controller=320
+[04:30:01] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:230]: RS_DISKS tick=155 connected=0
+[04:30:01] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:externalTargets:138]: RS_TARGETS tick=160 buses=2 targets=0
+[04:30:02] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:230]: RS_DISKS tick=175 connected=2
+[04:30:03] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:checkRsFaces:490]: QUESTWEFT_RS_FACE_16_OK
+[04:30:03] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:externalTargets:138]: RS_TARGETS tick=210 buses=2 targets=1
+[04:30:03] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:externalTargets:145]: RS_AMBIGUOUS tick=210 item_stock=unavailable
+[04:30:07] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:294]: RS_FLUID tick=292 input=1300 output=1300
+[04:30:08] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:294]: RS_FLUID tick=312 input=0 output=0
+[04:30:12] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:277]: RS_REPLACE tick=379 disks=1 detached=unavailable
+[04:30:14] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:277]: RS_REPLACE tick=415 disks=2 detached=unavailable
+[04:30:18] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:389]: RS_EXTERNAL supplied=1 job=1 manufactured=0
+[04:30:23] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:408]: RS_FLUID_JOB supplied=400+600 job=1 other=0
+[04:30:23] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:409]: RS_MATCHED job=1 work=10 glass=1 wrong=0 lava=1
+[04:30:23] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:run:413]: QUESTWEFT_REFINED_STORAGE_16_OK
+[04:30:23] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:verifyExample:500]: EXAMPLE 0000000000B21611 internal_craft progress=9 other=0
+[04:30:23] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:verifyExample:500]: EXAMPLE 0000000000B21612 completed_job progress=1 other=0
+[04:30:23] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:verifyExample:500]: EXAMPLE 0000000000B21613 processing_job progress=1 other=0
+[04:30:23] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.refined_storage.LegacyFactoryTest:verifyExample:500]: EXAMPLE 0000000000B21614 fluid_job progress=1 other=0
+[04:30:32] [Server thread/INFO] [minecraft/DedicatedServer]: Saved the game
+[04:30:32] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server

@@ -114,11 +114,19 @@ public final class LegacyFactoryTest {
         return team;
     }
 
+    static TileEntity oldDrive;
+    static ItemStack savedDisk;
+    static Task keyJob, keyWork, keyGlass, wrongGlass, keyFluid;
     static Task task(String id, String output) {
+        return task(id,output,null);
+    }
+
+    static Task task(String id, String output, ResourceLocation key) {
         Task task = TaskType.createTask(quest, id);
         task.id = file.newID();
         CompoundNBT config = new CompoundNBT();
         config.putLong("count", 128);
+        if (key != null) config.putString("recipe",key.toString());
         config.putString("output", "minecraft:" + output);
         task.readData(config);
         task.onCreated();
@@ -142,6 +150,43 @@ public final class LegacyFactoryTest {
         PatternItem.setInputSlot(stack, 0, new ItemStack(input));
         return stack;
     }
+
+    private static BlockPos sharedTarget;
+
+    // Both dedicated fixtures address the same barrel from different pairs of faces.
+    static void externalTargets(ServerWorld level) throws Exception {
+        if (tick == 1) {
+            sharedTarget = level.getSharedSpawnPos().above(24).east(5);
+            block(level, sharedTarget, "minecraft:barrel");
+            extControl = (com.refinedmods.refinedstorage.tile.ControllerTile)
+                    block(level,sharedTarget.below(),"refinedstorage:creative_controller");
+            for (net.minecraft.util.Direction side : new net.minecraft.util.Direction[]{
+                    net.minecraft.util.Direction.NORTH,net.minecraft.util.Direction.SOUTH}) {
+                BlockPos pos = sharedTarget.relative(side);
+                block(level,pos.below(),"refinedstorage:cable");
+                level.setBlockAndUpdate(pos, Registry.BLOCK.get(new ResourceLocation("refinedstorage:external_storage"))
+                        .defaultBlockState().setValue(com.refinedmods.refinedstorage.block.BlockDirection.ANY.getProperty(),
+                                side.getOpposite()));
+            }
+        }
+        if (tick == 100 || tick == 160 || tick == 210) {
+            com.refinedmods.refinedstorage.api.network.INetwork net = extControl.getNetwork();
+            long buses = net.getNodeGraph().all().stream().map(entry -> entry.getNode()).filter(node ->
+                    node.isActive() && node instanceof com.refinedmods.refinedstorage.apiimpl.network.node.ExternalStorageNetworkNode).count();
+            long targets = LegacyMetrics.externalTargets(net);
+            System.out.println("RS_TARGETS tick="+tick+" buses="+buses+" targets="+targets);
+            if (tick == 100 || tick == 210) {
+                java.lang.reflect.Field field = Class.forName("dev.nstut.questweft.MeasurementTask").getDeclaredField("probe");
+                field.setAccessible(true);
+                Metrics.Probe stock = (Metrics.Probe)field.get(TaskType.createTask(quest,"questweft_refined_storage:item_stock"));
+                Metrics.Result<Long> result = Metrics.inspect(() -> stock.read(extControl,"minecraft:diamond"));
+                check(result.value() < 0 && result.reason() == Metrics.Failure.STRUCTURE, "Aliased stock reading");
+                System.out.println("RS_AMBIGUOUS tick="+tick+" item_stock=unavailable");
+            }
+            check(buses == 2 && targets == (tick == 160 ? 0 : 1), "RS alias");
+        }
+    }
+    static com.refinedmods.refinedstorage.tile.ControllerTile extControl;
 
     public static void run(ServerWorld level) throws Exception {
         if (++tick == 1) {
@@ -179,6 +224,25 @@ public final class LegacyFactoryTest {
                 else PatternItem.setFluidOutputSlot(pattern, 0, new FluidStack(Fluids.LAVA, 1000));
                 crafter.getNode().getPatternInventory().setStackInSlot(2 + i, pattern);
             }
+            ResourceLocation mapped = PatternKey.of(crafter.getNode().getPatternInventory().getStackInSlot(1));
+            ResourceLocation glass = PatternKey.of(crafter.getNode().getPatternInventory().getStackInSlot(2));
+            ResourceLocation lava = PatternKey.of(crafter.getNode().getPatternInventory().getStackInSlot(3));
+            check(mapped != null && glass != null && lava != null && !glass.equals(lava), "Pattern keys");
+            keyJob = task("questweft_refined_storage:completed_job","iron_nugget",mapped);
+            keyWork = task("questweft_refined_storage:internal_craft","iron_nugget",mapped);
+            keyGlass = task("questweft_refined_storage:processing_job","glass",glass);
+            wrongGlass = task("questweft_refined_storage:processing_job","glass",lava);
+            keyFluid = task("questweft_refined_storage:fluid_job","lava",lava);
+            net.minecraftforge.common.util.FakePlayer owner = new net.minecraftforge.common.util.FakePlayer(level,
+                    new com.mojang.authlib.GameProfile(UUID.nameUUIDFromBytes(
+                            "OfflinePlayer:PatternAuthor".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "PatternAuthor"));
+            check(level.getServer().getCommands().performCommand(owner.createCommandSourceStack(),
+                    "questweft pattern")==0, "Empty hand pattern key");
+            owner.setItemInHand(net.minecraft.util.Hand.MAIN_HAND, crafter.getNode().getPatternInventory().getStackInSlot(2).copy());
+            check(level.getServer().getCommands().performCommand(owner.createCommandSourceStack(),
+                    "questweft pattern")==1 && glass.equals(PatternKey.of(owner.getMainHandItem())), "Pattern command");
+            System.out.println("RS_PATTERN_COMMAND empty=0 encoded=1");
+            System.out.println("RS_KEYS nugget="+mapped+" glass="+glass+" lava="+lava);
             externalJob = task("questweft_refined_storage:processing_job", "glass");
             fluidJob = task("questweft_refined_storage:fluid_job", "lava");
             glassInternal = task("questweft_refined_storage:internal_craft", "glass");
@@ -189,6 +253,7 @@ public final class LegacyFactoryTest {
             work = task("questweft_refined_storage:internal_craft", "iron_nugget");
             file.refreshIDMap();
         }
+        if (Boolean.getBoolean("questweft.verifyExample")) externalTargets(level);
         checkRsFaces(level);
         if (tick == 120 || tick == 140 || tick == 155 || tick == 175) {
             com.refinedmods.refinedstorage.api.network.INetwork net = crafter.getNode().getNetwork();
@@ -203,11 +268,52 @@ public final class LegacyFactoryTest {
                 long drives = LegacyMetrics.networkDisks(net, filter, "disks");
                 System.out.println("RS_DISKS tick=" + tick + " connected=" + drives);
                 check(drives == (tick == 155 ? 0 : 2), "Disk topology");
+                if (tick == 120) {
+                    com.refinedmods.refinedstorage.tile.DiskDriveTile drive =
+                            (com.refinedmods.refinedstorage.tile.DiskDriveTile)level.getBlockEntity(origin.west(4));
+                    net.minecraftforge.items.IItemHandler slots = drive.getNode().getDisks();
+                    check(slots.insertItem(1, slots.getStackInSlot(0).copy(), false).isEmpty(), "Copied disk");
+                    check(LegacyMetrics.networkDisks(net,filter,"disks")==2
+                            && LegacyMetrics.networkDisks(net,filter,"disk_capacity")==2000, "Duplicate UUID counted");
+                    check(LegacyMetrics.networkDisks(net, filter+"{tier:7}", "disks")==1
+                            && LegacyMetrics.networkDisks(net, filter+"{tier:9}", "disks")==0, "NBT");
+                    for (String bad : new String[]{"minecraft:stone","questweft:missing","BAD:ITEM",filter+"{tier:"}) {
+                        Metrics.Result<Long> result = Metrics.inspect(() -> LegacyMetrics.networkDisks(net,bad,"disks"));
+                        check(result.value() < 0 && result.reason()==Metrics.Failure.FILTER, "Disk filter "+bad);
+                    }
+                    java.lang.reflect.Field field = Class.forName("dev.nstut.questweft.MeasurementTask").getDeclaredField("probe");
+                    field.setAccessible(true);
+                    Metrics.Probe stock = (Metrics.Probe)field.get(TaskType.createTask(quest,"questweft_refined_storage:item_stock"));
+                    Metrics.Result<Long> ambiguous = Metrics.inspect(() -> stock.read(crafter,"minecraft:diamond"));
+                    check(ambiguous.value() < 0 && ambiguous.reason()==Metrics.Failure.STRUCTURE, "Duplicate disk stock");
+                    check(!slots.extractItem(1,1,false).isEmpty(), "Duplicate removal");
+                    System.out.println("RS_ALIAS slots=3 unique=2 capacity=2000 matched=1 mismatch=0 invalid=4");
+                }
                 if (tick == 155) {
                     block(level, origin.west(2), "refinedstorage:cable");
                     net.getNodeGraph().invalidate(Action.PERFORM, level, origin);
                 }
             }
+        }
+        if (tick == 350) {
+            oldDrive = level.getBlockEntity(origin.west(4));
+            savedDisk = ((com.refinedmods.refinedstorage.tile.DiskDriveTile)oldDrive).getNode()
+                    .getDisks().extractItem(0,1,false);
+            check(!savedDisk.isEmpty(), "Missing disk");
+            level.removeBlock(origin.west(4),false);
+        }
+        if (tick == 385) {
+            com.refinedmods.refinedstorage.tile.DiskDriveTile replacement =
+                    (com.refinedmods.refinedstorage.tile.DiskDriveTile)block(level,origin.west(4),"refinedstorage:disk_drive");
+            check(replacement.getNode().getDisks().insertItem(0,savedDisk,false).isEmpty(), "Reinsert disk");
+            crafter.getNode().getNetwork().getNodeGraph().invalidate(Action.PERFORM,level,origin);
+        }
+        if (tick == 379 || tick == 415) {
+            ResourceLocation online = new ResourceLocation("questweft_refined_storage:online");
+            check(Metrics.identity(online,oldDrive)==null, "Detached drive resolves to new node");
+            long total = LegacyMetrics.networkDisks(crafter.getNode().getNetwork(),"refinedstorage:1k_storage_disk","disks");
+            check(total == (tick == 379 ? 1 : 2), "Drive replacement "+total);
+            System.out.println("RS_REPLACE tick="+tick+" disks="+total+" detached=unavailable");
         }
         if (tick == 220) {
             placeRsFaces(level, origin);
@@ -339,6 +445,10 @@ public final class LegacyFactoryTest {
                     && unbound.getProgress(externalJob) == 0 && unbound.getProgress(fluidJob) == 0,
                     "External or fluid credit");
             System.out.println("RS_FLUID_JOB supplied=400+600 job=1 other=0");
+            System.out.println("RS_MATCHED job="+rs.getProgress(keyJob)+" work="+rs.getProgress(keyWork)
+                    +" glass="+rs.getProgress(keyGlass)+" wrong="+rs.getProgress(wrongGlass)+" lava="+rs.getProgress(keyFluid));
+            check(rs.getProgress(keyJob)==1 && rs.getProgress(keyWork)==9+partial && rs.getProgress(keyGlass)==1
+                    && rs.getProgress(wrongGlass)==0 && rs.getProgress(keyFluid)==1, "Pattern attribution");
             System.out.println("QUESTWEFT_REFINED_STORAGE_16_OK");
             if (Boolean.getBoolean("questweft.verifyExample")) {
                 verifyExample(0x0000000000B21611L, "internal_craft", 9, rs, unbound);
@@ -482,6 +592,7 @@ public final class LegacyFactoryTest {
         UUID id = new UUID(16, index);
         api.getStorageDiskManager(level).set(id, api.createDefaultItemDisk(level, item.getCapacity(stack), null));
         item.setId(stack, id);
+        stack.getOrCreateTag().putInt("tier",index);
         check(drive.getNode().getDisks().insertItem(0, stack, false).isEmpty(), "Disk rejected");
     }
 }

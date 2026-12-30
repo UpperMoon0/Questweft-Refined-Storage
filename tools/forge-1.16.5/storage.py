@@ -23,7 +23,7 @@ text = text.replace('value = Dist.CLIENT', 'value = Dist.DEDICATED_SERVER')
 text = text[:text.index('    private static boolean launched;')] + '''    static boolean passed;
     @SubscribeEvent
     public static void server(TickEvent.WorldTickEvent event) throws Exception {
-        if (!passed && event.world instanceof ServerWorld && event.phase == TickEvent.Phase.END
+        if (!Boolean.getBoolean("questweft.wireless") && !passed && event.world instanceof ServerWorld && event.phase == TickEvent.Phase.END
                 && event.world.dimension() == World.OVERWORLD) run((ServerWorld)event.world);
     }
 ''' + text[text.index('    static int tick;'):]
@@ -32,3 +32,4 @@ assert text.count(origin) == 1
 text = text.replace(origin, 'level.getSharedSpawnPos().above(12).east(12)')
 out = next((dest / 'src/main').rglob('LegacyMetrics.java')).parent
 (out / fixture.name).write_text(text)
+shutil.copy(Path(__file__).with_name('WirelessProbe.java'), out)
